@@ -21,13 +21,14 @@ interface TestDoc {
 
 let modelIndex = 0;
 
-function createModel() {
+function createModel(timestamps?: false) {
     const schema = new Schema<TestDoc, BaseMongoosePaginateModel<TestDoc>>(
         { name: String },
         {
             autoCreate: false,
             autoIndex: false,
             bufferCommands: false,
+            timestamps,
         },
     );
 
@@ -140,6 +141,18 @@ describe('mongooseAssertionsPlugin', () => {
         await expect(TestModel.assertUpdateManySuccess({ name: 'a' }, { $set: { name: 'b' } }, null, 3))
             .rejects
             .toThrow('Expected to modify at least 3 document(s), but modified 2');
+    });
+
+    it('should reject an update that casts to empty without sending it', async ({ expect }) => {
+        // With timestamps enabled the cast update always contains `updatedAt`, so it is never empty.
+        const TestModel = createModel(false);
+        const updateOne = vi.spyOn(TestModel.collection, 'updateOne');
+
+        await expect(TestModel.assertUpdateOneSuccess({}, { $set: { notInSchema: 1 } } as any))
+            .rejects
+            .toThrow('cast update is empty');
+
+        expect(updateOne).not.toHaveBeenCalled();
     });
 
     it('should update the document by its _id and reject unmodified updates', async ({ expect }) => {

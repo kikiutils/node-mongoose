@@ -13,7 +13,10 @@ export async function assertMongooseUpdateSuccess(
     }
 
     const updateResult = await update;
-    if (!updateResult.acknowledged) throw new Error('Update was not acknowledged');
+    if (!updateResult.acknowledged) {
+        throw new Error('Update was not acknowledged (Mongoose also reports this when the cast update is empty)');
+    }
+
     const modifiedCount = updateResult.modifiedCount + updateResult.upsertedCount;
     if (modifiedCount < minModifiedCount) {
         throw new Error(`Expected to modify at least ${minModifiedCount} document(s), but modified ${modifiedCount}`);
