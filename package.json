@@ -10,18 +10,17 @@
     "url": "git+https://github.com/kikiutils/node-mongoose.git"
   },
   "keywords": [
-    "bson",
     "decimal128",
-    "json",
+    "duplicate-key",
     "mongodb",
     "mongoose",
+    "mongoose-plugin",
     "normalization",
     "pagination",
-    "plugin",
     "schema",
     "schema-builder",
-    "typescript",
-    "uuid"
+    "transaction",
+    "typescript"
   ],
   "sideEffects": false,
   "exports": {
