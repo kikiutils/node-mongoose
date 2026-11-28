@@ -18,6 +18,8 @@ import {
     objectValues,
 } from 'ts-extras';
 
+import { decimal128ToPlainString } from '../_internals';
+
 type DiscriminatorFunction = (name: unknown, schema: unknown, ...args: unknown[]) => unknown;
 type DiscriminatorMap = Record<string, { schema: Schema }>;
 
@@ -43,8 +45,8 @@ function decimal128ToString(value: unknown, schemaType: SchemaType): unknown {
     if (schemaType.instance === 'Decimal128') {
         // `flattenDecimals` serializes to `{ $numberDecimal }`; getters may return plain values.
         if (isNonNullObject(value)) {
-            if (value._bsontype === 'Decimal128') return (value as Types.Decimal128).toString();
-            return typeof value.$numberDecimal === 'string' ? value.$numberDecimal : value;
+            if (value._bsontype === 'Decimal128') return decimal128ToPlainString(value as Types.Decimal128);
+            return typeof value.$numberDecimal === 'string' ? decimal128ToPlainString(value.$numberDecimal) : value;
         }
 
         return typeof value === 'bigint' || typeof value === 'number' ? String(value) : value;

@@ -268,6 +268,16 @@ describe('mongooseNormalizePlugin', () => {
         expect(result).not.toHaveProperty('secret');
     });
 
+    it('should output exponent-notation Decimal128 values in plain notation', ({ expect }) => {
+        const schema = new Schema({ amount: Schema.Types.Decimal128 });
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeDecimalPlainNotation', schema);
+        const doc = new TestModel({ amount: Types.Decimal128.fromString('1E-8') });
+
+        expect(doc.toJSON().amount).toBe('0.00000001');
+        expect(doc.toJSON({ flattenDecimals: true } as ToObjectOptions).amount).toBe('0.00000001');
+    });
+
     it('should convert Decimal128 values inside arrays and maps', ({ expect }) => {
         const schema = new Schema({
             amounts: [Schema.Types.Decimal128],

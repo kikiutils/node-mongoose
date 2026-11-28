@@ -35,13 +35,10 @@
       "default": null
     },
     "./plugins/*": "./dist/plugins/*.js",
-    "./schema-builders/*": "./dist/schema-builders/*.js",
     "./types/*": {
       "types": "./dist/types/*.d.ts",
       "default": null
     },
-    "./schema-builders/_internals": null,
-    "./schema-builders/index": null,
     "./types/_internals": null,
     "./types/index": null,
     "./package.json": "./package.json"

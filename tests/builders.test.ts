@@ -18,7 +18,7 @@ import {
 import { buildMongooseModel } from '../src/builders';
 import type { BuildMongooseModelOptions } from '../src/builders';
 import { setCustomMongooseOptions } from '../src/options';
-import { decimal128SchemaBuilder } from '../src/schema-builders/decimal128';
+import * as s from '../src/schema-builders';
 import type { BaseMongoosePaginateModel } from '../src/types';
 
 let modelIndex = 0;
@@ -102,7 +102,7 @@ describe('buildMongooseModel', () => {
         'should apply leanDecimal128ToString=$leanDecimal128ToString to lean queries',
         async ({ converted, leanDecimal128ToString }, { expect }) => {
             const TestModel = build(
-                { amount: decimal128SchemaBuilder().setToStringGetter.nonRequired },
+                { amount: s.decimal128().setToStringGetter().optional() },
                 { plugins: { leanDecimal128ToString } },
             );
 

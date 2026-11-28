@@ -13,11 +13,11 @@ import {
 } from 'vitest';
 
 import { mongooseLeanDecimal128ToStringPlugin } from '../../src/plugins/lean-decimal128-to-string';
-import { decimal128SchemaBuilder } from '../../src/schema-builders/decimal128';
+import * as s from '../../src/schema-builders';
 
 let modelIndex = 0;
 const decimal = (value = '12.34') => Types.Decimal128.fromString(value);
-const marked = () => decimal128SchemaBuilder().setToStringGetter.nonRequired;
+const marked = () => s.decimal128().setToStringGetter().optional();
 
 function createModel(schema: Schema) {
     schema.set('bufferCommands', false);
@@ -156,6 +156,24 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
         expect(result?.mapChildren?.get('first')?.amount).toBe('12.34');
         expect(result).not.toHaveProperty('missing');
         expect(result?.children?.[2]).not.toHaveProperty('amount');
+    });
+
+    it('should convert exponent-notation values to plain notation', async ({ expect }) => {
+        const schema = new Schema({ amount: marked() });
+        schema.plugin(mongooseLeanDecimal128ToStringPlugin);
+        const TestModel = createModel(schema);
+        mockFind(
+            TestModel,
+            [
+                { amount: decimal('1E-8') },
+                { amount: decimal('0E-8') },
+            ],
+        );
+
+        expect(await TestModel.find().lean()).toMatchObject([
+            { amount: '0.00000001' },
+            { amount: '0.00000000' },
+        ]);
     });
 
     it('should support find results and streaming cursors', async ({ expect }) => {

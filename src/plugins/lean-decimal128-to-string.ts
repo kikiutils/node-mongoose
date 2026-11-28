@@ -10,6 +10,8 @@ import {
     objectValues,
 } from 'ts-extras';
 
+import { decimal128ToPlainString } from '../_internals';
+
 declare module 'mongoose' {
     interface LeanOptions {
         decimal128ToString?: boolean;
@@ -90,8 +92,7 @@ function convertValue(value: unknown, schemaType: SchemaType): unknown {
         && schemaType.options.leanDecimal128ToString === true
         && isNonNullObject(value)
         && value._bsontype === 'Decimal128'
-        && typeof value.toString === 'function'
-    ) return (value as Types.Decimal128).toString();
+    ) return decimal128ToPlainString(value as Types.Decimal128);
 
     return value;
 }
@@ -116,11 +117,12 @@ function getConversionPaths(schema: Schema) {
 }
 
 /**
- * Converts paths marked by `decimal128SchemaBuilder().setToStringGetter` on lean queries.
+ * Converts paths marked by `s.decimal128().setToStringGetter()` on lean queries.
  *
  * @remarks
- * Aggregate results are intentionally not transformed. Convertible paths are collected per schema on its first
- * converted query; paths added later are ignored. Mongoose's inferred lean result types still say Decimal128.
+ * Aggregate results are intentionally not transformed, and neither are queries using
+ * `lean({ decimal128ToString: false })`, although the inferred types of such paths still say `string`. Convertible
+ * paths are collected per schema on its first converted query; paths added later are ignored.
  */
 export function mongooseLeanDecimal128ToStringPlugin(
     schema: Schema,

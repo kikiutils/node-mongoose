@@ -1,35 +1,26 @@
-export { bigintSchemaBuilder as bigint } from './bigint';
-export * from './bigint';
-
-export { booleanSchemaBuilder as boolean } from './boolean';
-export * from './boolean';
-
-export { dateSchemaBuilder as date } from './date';
-export * from './date';
-
-export { decimal128SchemaBuilder as decimal128 } from './decimal128';
-export * from './decimal128';
-
-export { doubleSchemaBuilder as double } from './double';
-export * from './double';
-
-export { int32SchemaBuilder as int32 } from './int32';
-export * from './int32';
-
-export { mixedSchemaBuilder as mixed } from './mixed';
-export * from './mixed';
-
-export { numberSchemaBuilder as number } from './number';
-export * from './number';
-
-export { objectIdSchemaBuilder as objectId } from './object-id';
-export * from './object-id';
-
-export { refSchemaBuilder as ref } from './ref';
-export * from './ref';
-
-export { stringSchemaBuilder as string } from './string';
-export * from './string';
-
-export { uuidSchemaBuilder as uuid } from './uuid';
-export * from './uuid';
+export { array } from './_internals/array';
+export type { ArraySchemaBuilder } from './_internals/array';
+export { boolean } from './_internals/boolean';
+export type { BooleanSchemaBuilder } from './_internals/boolean';
+export { date } from './_internals/date';
+export type { DateSchemaBuilder } from './_internals/date';
+export { decimal128 } from './_internals/decimal128';
+export type { Decimal128SchemaBuilder } from './_internals/decimal128';
+export { int32 } from './_internals/int32';
+export type { Int32SchemaBuilder } from './_internals/int32';
+export { mixed } from './_internals/mixed';
+export type { MixedSchemaBuilder } from './_internals/mixed';
+export { number } from './_internals/number';
+export type { NumberSchemaBuilder } from './_internals/number';
+export { objectId } from './_internals/object-id';
+export type { ObjectIdSchemaBuilder } from './_internals/object-id';
+export { ref } from './_internals/ref';
+export type { RefSchemaBuilder } from './_internals/ref';
+// Partially configured builders reference these in their types, so exported ones need them to be nameable.
+export type {
+    SchemaBuilder,
+    UseOption,
+    Validator,
+} from './_internals/shared';
+export { string } from './_internals/string';
+export type { StringSchemaBuilder } from './_internals/string';
