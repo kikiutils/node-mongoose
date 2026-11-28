@@ -130,46 +130,34 @@ export interface PaginateResult<T> {
     totalPages: number;
 }
 
-export interface SubDocumentPagingOptions {
-    limit?: number;
-    page?: number;
-    populate?: PopulateOptions | PopulateOptions[] | string | string[];
-}
-
-export interface SubPaginateOptions {
-    pagination?: boolean;
-    pagingOptions?: SubDocumentPagingOptions;
-    populate?: PopulateOptions | PopulateOptions[] | string | string[];
-    read?: PaginateReadOptions;
-    select?: object | string;
-}
-
 declare module 'mongoose' {
-    // @ts-expect-error Ignore this error.
     interface Query<
         ResultType,
+        // eslint-disable-next-line unused-imports/no-unused-vars
         DocType,
         THelpers = NonNullable<unknown>,
-        RawDocType = DocType,
-        _QueryOp = 'find',
-        TInstanceMethods = Record<string, never>,
+        RawDocType = unknown,
+        // eslint-disable-next-line unused-imports/no-unused-vars
+        QueryOp = 'find',
+        TDocOverrides = Record<string, never>,
     > {
         paginate: {
             <O extends PaginateOptions>(options?: O): Promise<
-                PaginateResult<PaginateDocument<RawDocType, TInstanceMethods, THelpers, O>>
+                PaginateResult<PaginateDocument<RawDocType, TDocOverrides, THelpers, O>>
             >;
 
             <UserType = ResultType, O extends PaginateOptions = PaginateOptions>(options?: O): Promise<
-                PaginateResult<PaginateDocument<UserType, TInstanceMethods, THelpers, O>>
+                PaginateResult<PaginateDocument<UserType, TDocOverrides, THelpers, O>>
             >;
 
             <UserType = ResultType>(options?: PaginateOptions): Promise<
-                PaginateResult<PaginateDocument<UserType, TInstanceMethods, THelpers, PaginateOptions>>
+                PaginateResult<PaginateDocument<UserType, TDocOverrides, THelpers, PaginateOptions>>
             >;
         };
     }
 }
 
+// Stands in for the plugin's default export; tsconfig `paths` maps the plugin package to this file.
 declare function _(schema: Schema): void;
 
 export default _;

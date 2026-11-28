@@ -1,5 +1,8 @@
 import type {
     GetLeanResultType,
+    HydratedDocument,
+    Model,
+    QueryFilter,
     Types,
 } from 'mongoose';
 import {
@@ -10,7 +13,8 @@ import {
 
 import type {
     BaseMongooseDocType,
-    MongooseHydratedDocument,
+    BaseMongooseHydratedDocument,
+    BaseMongoosePaginateModel,
 } from '../src/types';
 import type { DataToBaseMongooseDocType } from '../src/types/data';
 
@@ -91,10 +95,53 @@ describe('document _id types', () => {
 
     it('should provide ids to lean result types without relying on mongoose to add them', () => {
         type Doc = BaseMongooseDocType<{ name: string }>;
-        type Lean = GetLeanResultType<Doc, MongooseHydratedDocument<Doc>, 'findOne'>;
+        type Lean = GetLeanResultType<Doc, HydratedDocument<Doc>, 'findOne'>;
         type Custom = BaseMongooseDocType<{ _id: string }>;
-        type CustomLean = GetLeanResultType<Custom, MongooseHydratedDocument<Custom>, 'findOne'>;
+        type CustomLean = GetLeanResultType<Custom, HydratedDocument<Custom>, 'findOne'>;
         expectTypeOf<Lean['_id']>().toEqualTypeOf<Types.ObjectId>();
         expectTypeOf<CustomLean['_id']>().toEqualTypeOf<string>();
+    });
+});
+
+describe('assertion method types', () => {
+    interface Doc {
+        name: string;
+    }
+
+    interface Methods {
+        rename: (name: string) => void;
+    }
+
+    type BuiltModel = BaseMongoosePaginateModel<Doc, Methods>;
+
+    it('should expose assertion statics only on built models', () => {
+        expectTypeOf<BuiltModel>().toHaveProperty('assertUpdateOneSuccess');
+        expectTypeOf<BuiltModel>().toHaveProperty('assertUpdateManySuccess');
+        expectTypeOf<Model<Doc>>().not.toHaveProperty('assertUpdateOneSuccess');
+        expectTypeOf<Model<Doc>>().not.toHaveProperty('assertUpdateManySuccess');
+    });
+
+    it('should expose the document assertion on built model documents only', () => {
+        type Created = InstanceType<BuiltModel>;
+        type Found = NonNullable<Awaited<ReturnType<BuiltModel['findOne']>>>;
+        type Paginated = Awaited<ReturnType<BuiltModel['paginate']>>['docs'][number];
+        expectTypeOf<Created>().toHaveProperty('assertUpdateSuccess');
+        expectTypeOf<Created>().toHaveProperty('rename');
+        expectTypeOf<Found>().toHaveProperty('assertUpdateSuccess');
+        expectTypeOf<Paginated>().toHaveProperty('assertUpdateSuccess');
+        expectTypeOf<BaseMongooseHydratedDocument<Doc, Methods>>().toHaveProperty('assertUpdateSuccess');
+        expectTypeOf<BaseMongooseHydratedDocument<Doc, Methods>>().toHaveProperty('rename');
+        expectTypeOf<HydratedDocument<Doc>>().not.toHaveProperty('assertUpdateSuccess');
+    });
+
+    it('should expose the document assertion on query pagination results', () => {
+        const paginateDocs = async (TestModel: BuiltModel) => (await TestModel.find().paginate()).docs;
+        expectTypeOf(paginateDocs).returns.resolves.items.toHaveProperty('assertUpdateSuccess');
+    });
+
+    it('should type update queries with the raw document type', () => {
+        type Update = Parameters<BaseMongooseHydratedDocument<Doc>['assertUpdateSuccess']>[0];
+        expectTypeOf<{ $set: { name: string } }>().toExtend<Update>();
+        expectTypeOf<Parameters<BuiltModel['assertUpdateOneSuccess']>[0]>().toEqualTypeOf<QueryFilter<Doc>>();
     });
 });

@@ -4,108 +4,151 @@ import {
     Schema,
     Types,
 } from 'mongoose';
+import type {
+    SchemaDefinition,
+    SchemaOptions,
+} from 'mongoose';
 import {
     afterEach,
     describe,
     it,
+    vi,
 } from 'vitest';
 
 import { buildMongooseModel } from '../src/builders';
+import type { BuildMongooseModelOptions } from '../src/builders';
+import { decimal128SchemaBuilder } from '../src/schema-builders/decimal128';
 import type { BaseMongoosePaginateModel } from '../src/types';
 
 let modelIndex = 0;
 
-describe('buildMongooseModel plugin options', () => {
-    afterEach(() => deleteModel(/^PluginOptions/));
+function build(
+    definition: SchemaDefinition,
+    options?: Omit<BuildMongooseModelOptions, 'connection'>,
+    timestamps?: SchemaOptions['timestamps'],
+) {
+    const schema = new Schema<any, BaseMongoosePaginateModel<any>>(
+        definition,
+        {
+            autoCreate: false,
+            autoIndex: false,
+            bufferCommands: false,
+            timestamps,
+        },
+    );
+
+    return buildMongooseModel(
+        'builders',
+        `Builders${modelIndex++}`,
+        schema,
+        {
+            ...options,
+            connection,
+        },
+    );
+}
+
+describe('buildMongooseModel', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        deleteModel(/^Builders/);
+    });
 
     it.for([
-        undefined,
-        true,
-        false,
-        {},
-        { convertIdField: false },
+        {
+            expected: 'id',
+            normalize: undefined,
+        },
+        {
+            expected: 'raw',
+            normalize: false,
+        },
+        {
+            expected: '_id',
+            normalize: { idKey: '_id' as const },
+        },
     ])(
-        'should accept normalizePlugin=%j',
-        (normalizePlugin, { expect }) => {
-            const schema = new Schema<any, BaseMongoosePaginateModel<any>>(
-                { name: String },
-                {
-                    autoCreate: false,
-                    autoIndex: false,
-                    bufferCommands: false,
-                },
-            );
-
-            const TestModel = buildMongooseModel(
-                'plugin_options',
-                `PluginOptions${modelIndex++}`,
-                schema,
-                {
-                    connection,
-                    plugins: { normalize: normalizePlugin },
-                    timestamps: false,
-                },
-            );
-
+        'should apply normalize=$normalize to JSON output',
+        ({ expected, normalize }, { expect }) => {
+            const TestModel = build({ name: String }, { plugins: { normalize } });
             const _id = new Types.ObjectId();
-            const result = new TestModel({
-                _id,
-                name: 'name',
-            }).toJSON();
+            const result = new TestModel({ _id }).toJSON();
 
-            if (normalizePlugin === false) {
-                expect(result._id).toEqual(_id);
-                expect(result).not.toHaveProperty('id');
-            } else if (typeof normalizePlugin === 'object' && normalizePlugin.convertIdField === false) {
-                expect(result._id).toBe(_id.toHexString());
-                expect(result).not.toHaveProperty('id');
-            } else {
-                expect(result.id).toBe(_id.toHexString());
-                expect(result).not.toHaveProperty('_id');
-            }
+            if (expected === 'raw') expect(result._id).toEqual(_id);
+            else expect(result).toEqual({ [expected]: _id.toHexString() });
         },
     );
 
     it.for([
-        undefined,
-        true,
-        false,
+        {
+            converted: true,
+            leanDecimal128ToString: undefined,
+        },
+        {
+            converted: false,
+            leanDecimal128ToString: false,
+        },
+        {
+            converted: false,
+            leanDecimal128ToString: { enabledByDefault: false },
+        },
     ])(
-        'should preserve plugins.normalize.recursive=%s',
-        (recursive, { expect }) => {
-            const child = new Schema({ name: String });
-            const schema = new Schema<any, BaseMongoosePaginateModel<any>>(
-                { child },
-                {
-                    autoCreate: false,
-                    autoIndex: false,
-                    bufferCommands: false,
-                },
+        'should apply leanDecimal128ToString=$leanDecimal128ToString to lean queries',
+        async ({ converted, leanDecimal128ToString }, { expect }) => {
+            const TestModel = build(
+                { amount: decimal128SchemaBuilder().setToStringGetter.nonRequired },
+                { plugins: { leanDecimal128ToString } },
             );
 
-            const TestModel = buildMongooseModel(
-                'plugin_options',
-                `PluginOptions${modelIndex++}`,
-                schema,
-                {
-                    connection,
-                    plugins: {
-                        normalize: {
-                            recursive,
-                            toHexIdIfObjectId: false,
-                        },
-                    },
-                    timestamps: false,
-                },
-            );
+            vi.spyOn(TestModel.collection, 'findOne')
+                .mockImplementation(async () => ({ amount: Types.Decimal128.fromString('12.34') }));
 
-            const _id = new Types.ObjectId();
-            const result = new TestModel({ child: { _id } }).toJSON();
-            if (recursive === false) expect(result.child._id).toEqual(_id);
-            else {
-                expect(result.child.id).toEqual(_id);
-                expect(result.child).not.toHaveProperty('_id');
-            }
+            const result = await TestModel.findOne().lean();
+            if (converted) expect(result?.amount).toBe('12.34');
+            else expect(result?.amount).toBeInstanceOf(Types.Decimal128);
         },
     );
+
+    it.for([
+        {
+            expected: [
+                'createdAt',
+                'updatedAt',
+            ],
+            timestamps: undefined,
+        },
+        {
+            expected: [],
+            timestamps: false,
+        },
+        {
+            expected: ['created'],
+            timestamps: {
+                createdAt: 'created',
+                updatedAt: false,
+            },
+        },
+    ])(
+        'should default timestamps only when the schema leaves them unset ($timestamps)',
+        ({ expected, timestamps }, { expect }) => {
+            const TestModel = build({ name: String }, undefined, timestamps);
+            const timestampPaths = [
+                'createdAt',
+                'created',
+                'updatedAt',
+            ].filter((path) => TestModel.schema.path(path));
+
+            expect(timestampPaths).toEqual(expected);
+        },
+    );
+
+    it('should register timestamp hooks once when the schema enables timestamps', async ({ expect }) => {
+        const currentTime = vi.fn(() => new Date());
+        const TestModel = build({ name: String }, undefined, { currentTime });
+        vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue({} as never);
+
+        await TestModel.updateOne({}, { $set: { name: 'name' } });
+
+        expect(currentTime).toHaveBeenCalledOnce();
+    });
 });

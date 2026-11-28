@@ -13,17 +13,17 @@ import {
 declare module 'mongoose' {
     interface LeanOptions {
         /**
-         * Override conversion of marked Decimal128 fields. Defaults to the plugin's enabledByDefault setting.
+         * Overrides `enabledByDefault` for this query.
          */
         decimal128ToString?: boolean;
     }
 }
 
-type QueryWithOptionalMap = Query<unknown, unknown> & { map?: (transform: (result: unknown) => unknown) => unknown };
-
 export interface MongooseLeanDecimal128ToStringPluginOptions {
     /**
-     * Whether marked fields are converted on lean queries by default. Defaults to true.
+     * Whether marked fields are converted on lean queries that do not set `decimal128ToString`.
+     *
+     * @defaultValue `true`
      */
     enabledByDefault?: boolean;
 }
@@ -105,7 +105,7 @@ function convertValue(value: unknown, schemaType: SchemaType): unknown {
  * Converts marked Decimal128 fields to strings on lean queries without invoking getters.
  *
  * @remarks
- * `decimal128().setToStringGetter` sets the `leanDecimal128ToString` schema-path option.
+ * `decimal128SchemaBuilder().setToStringGetter` sets the `leanDecimal128ToString` schema-path option.
  * Query-level `lean({ decimal128ToString: false })` disables this plugin only, not other plugins.
  * Existing strings and nullish values are preserved. Missing/projected-out fields are not added.
  * Supports nested schemas, arrays and maps. Aggregate results are intentionally not transformed.
@@ -119,7 +119,7 @@ export function mongooseLeanDecimal128ToStringPlugin(
     if (registeredSchemas.has(schema)) return;
     registeredSchemas.add(schema);
 
-    function convertResult(query: QueryWithOptionalMap, result: unknown) {
+    function convertResult(query: Query<unknown, unknown>, result: unknown) {
         const leanOptions = query.mongooseOptions().lean;
         if (!leanOptions) return result;
         const conversionEnabled = typeof leanOptions === 'object'
@@ -138,11 +138,8 @@ export function mongooseLeanDecimal128ToStringPlugin(
     // Find cursors do not run post('find'); match Mongoose's query/cursor transform surfaces.
     schema.pre(
         'find',
-        function (this: QueryWithOptionalMap) {
-            const transform = (result: unknown) => convertResult(this, result);
-            if (typeof this.map === 'function') this.map(transform);
-            else if (typeof this.transform === 'function') this.transform(transform);
-            else this.setOptions({ transform });
+        function (this: Query<unknown, unknown>) {
+            this.transform((result) => convertResult(this, result));
         },
     );
 
@@ -153,7 +150,7 @@ export function mongooseLeanDecimal128ToStringPlugin(
             'findOneAndDelete',
             'findOneAndReplace',
         ],
-        function (this: QueryWithOptionalMap, result: unknown) {
+        function (this: Query<unknown, unknown>, result: unknown) {
             convertResult(this, result);
         },
     );

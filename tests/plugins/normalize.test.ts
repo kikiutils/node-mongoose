@@ -4,6 +4,7 @@ import {
     Schema,
     Types,
 } from 'mongoose';
+import type { ToObjectOptions } from 'mongoose';
 import {
     afterEach,
     describe,
@@ -178,7 +179,7 @@ describe('mongooseNormalizePlugin', () => {
             schema.plugin(
                 mongooseNormalizePlugin,
                 {
-                    convertIdField: false,
+                    idKey: '_id',
                     recursive,
                 },
             );
@@ -221,7 +222,7 @@ describe('mongooseNormalizePlugin', () => {
     it('should not rewrap shared child schemas or overwrite their first options', ({ expect }) => {
         const originalTransform = vi.fn((_doc, ret) => ret);
         const child = new Schema({}, { toJSON: { transform: originalTransform } });
-        child.plugin(mongooseNormalizePlugin, { convertIdField: false });
+        child.plugin(mongooseNormalizePlugin, { idKey: '_id' });
         const transform = child.get('toJSON')?.transform;
         const schema = new Schema({
             left: child,
@@ -230,7 +231,7 @@ describe('mongooseNormalizePlugin', () => {
 
         schema.plugin(mongooseNormalizePlugin);
         const rootTransform = schema.get('toJSON')?.transform;
-        schema.plugin(mongooseNormalizePlugin, { convertIdField: false });
+        schema.plugin(mongooseNormalizePlugin, { idKey: '_id' });
         expect(schema.get('toJSON')?.transform).toBe(rootTransform);
         expect(child.get('toJSON')?.transform).toBe(transform);
         const TestModel = model('NormalizeSharedChildren', schema);
@@ -244,5 +245,97 @@ describe('mongooseNormalizePlugin', () => {
         expect(result.left).not.toHaveProperty('id');
         expect(result.right).not.toHaveProperty('id');
         expect(originalTransform).toHaveBeenCalledTimes(2);
+    });
+
+    it('should convert Decimal128 values inside arrays and maps', ({ expect }) => {
+        const schema = new Schema({
+            amounts: [Schema.Types.Decimal128],
+            nested: { amounts: [[Schema.Types.Decimal128]] },
+            prices: {
+                of: Schema.Types.Decimal128,
+                type: Map,
+            },
+        });
+
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeDecimalCollections', schema);
+        const value = Types.Decimal128.fromString('1.5');
+        const doc = new TestModel({
+            amounts: [
+                value,
+                null,
+            ],
+            nested: { amounts: [[value]] },
+            prices: { first: value },
+        });
+
+        expect(doc.toJSON()).toMatchObject({
+            amounts: [
+                '1.5',
+                null,
+            ],
+            nested: { amounts: [['1.5']] },
+            prices: { first: '1.5' },
+        });
+
+        expect(doc.toJSON({ flattenMaps: false }).prices).toEqual(new Map([
+            [
+                'first',
+                '1.5',
+            ],
+        ]));
+    });
+
+    it('should output Decimal128 paths as strings with flattenDecimals or getters', ({ expect }) => {
+        const schema = new Schema({
+            amount: Schema.Types.Decimal128,
+            amounts: [Schema.Types.Decimal128],
+            rate: {
+                get: (value?: Types.Decimal128) => value && Number(value.toString()),
+                type: Schema.Types.Decimal128,
+            },
+        });
+
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeDecimalFlatten', schema);
+        const doc = new TestModel({
+            amount: Types.Decimal128.fromString('12.34'),
+            amounts: [Types.Decimal128.fromString('5.6')],
+            rate: Types.Decimal128.fromString('0.5'),
+        });
+
+        expect(doc.toJSON({ flattenDecimals: true } as ToObjectOptions)).toMatchObject({
+            amount: '12.34',
+            amounts: ['5.6'],
+        });
+
+        expect(doc.toJSON({ getters: true }).rate).toBe('0.5');
+    });
+
+    it('should keep ObjectId identifiers when toHexIdIfObjectId is false', ({ expect }) => {
+        const schema = new Schema({ child: new Schema({ name: String }) });
+        schema.plugin(mongooseNormalizePlugin, { toHexIdIfObjectId: false });
+        const TestModel = model('NormalizeRawObjectId', schema);
+        const doc = new TestModel({ child: { name: 'name' } });
+        const result = doc.toJSON<Record<string, any>>();
+
+        expect(result.id).toBeInstanceOf(Types.ObjectId);
+        expect(result.child.id).toBeInstanceOf(Types.ObjectId);
+    });
+
+    it('should remove a custom dotted version key', ({ expect }) => {
+        const schema = new Schema({ name: String }, { versionKey: 'meta.version' });
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeVersionKey', schema);
+        const doc = new TestModel({
+            meta: { version: 2 },
+            name: 'name',
+        });
+
+        expect(doc.toJSON()).toEqual({
+            id: doc._id.toHexString(),
+            meta: {},
+            name: 'name',
+        });
     });
 });

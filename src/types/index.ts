@@ -4,9 +4,12 @@ import type {
     Require_id,
     Types,
 } from 'mongoose';
-import type { SetFieldType } from 'type-fest';
 
-import type { AggregatePaginateModel } from './aggregate-paginate';
+import type {
+    MongooseAssertionsDocumentMethods,
+    MongooseAssertionsModelStatics,
+} from '../plugins/assertions';
+
 import type { PaginateModel } from './paginate';
 
 /**
@@ -27,12 +30,21 @@ export type BaseMongooseDocType<
   )
   & (UpdatedAtField extends true ? { updatedAt: Date } : unknown);
 
-export type BaseMongoosePaginateModel<RawDocType, InstanceMethodsAndOverrides = object, QueryHelpers = object> =
-  & AggregatePaginateModel<RawDocType, QueryHelpers, InstanceMethodsAndOverrides>
-  & BaseMongooseModelStatics<RawDocType, InstanceMethodsAndOverrides, QueryHelpers>
-  & PaginateModel<RawDocType, QueryHelpers, InstanceMethodsAndOverrides>;
+/**
+ * Hydrated document of a model built with `buildMongooseModel`, including the methods its plugins add.
+ */
+export type BaseMongooseHydratedDocument<DocType, InstanceMethodsAndOverrides = object, QueryHelpers = object> =
+    HydratedDocument<DocType, InstanceMethodsAndOverrides & MongooseAssertionsDocumentMethods<DocType>, QueryHelpers>;
 
-export type ExceptMongooseTimestampAndOtherFields<T, K extends keyof T> = Omit<T, 'createdAt' | 'updatedAt' | K>;
+export type BaseMongoosePaginateModel<RawDocType, InstanceMethodsAndOverrides = object, QueryHelpers = object> =
+  & BaseMongooseModelStatics<RawDocType, InstanceMethodsAndOverrides, QueryHelpers>
+  & MongooseAssertionsModelStatics<RawDocType>
+  & PaginateModel<
+      RawDocType,
+      QueryHelpers,
+      InstanceMethodsAndOverrides & MongooseAssertionsDocumentMethods<RawDocType>
+  >;
+
 export type MongooseDocumentOrObjectId<D> = D | string | Types.ObjectId;
 export type MongooseFindOneReturnType<
     RawDocType,
@@ -48,23 +60,14 @@ export type MongooseFindOneReturnType<
         InstanceMethodsAndOverrides
 >;
 
-export type MongooseHydratedDocument<
-    DocType,
-    InstanceMethodsAndOverrides = object,
-    QueryHelpers = object,
-> = HydratedDocument<
-    DocType,
-    InstanceMethodsAndOverrides,
-    QueryHelpers
->;
-
-export type OmitMongooseTimestampAndOtherFields<T, K extends number | string | symbol = never> = Omit<
+export type OmitMongooseTimestampAndOtherFields<T, K extends PropertyKey = never> = Omit<
     T,
     'createdAt' | 'updatedAt' | K
 >;
 
-export type SetFieldsToObjectId<T, K extends keyof T> = SetFieldType<T, K, Types.ObjectId>;
-
-// @ts-expect-error Ignore this error.
+/**
+ * Augment this interface to type statics added to every built model, e.g. from `beforeModelBuild`.
+ */
+// @ts-expect-error The type parameters are only used by augmentations.
 // eslint-disable-next-line unused-imports/no-unused-vars
 export interface BaseMongooseModelStatics<RawDocType, InstanceMethodsAndOverrides = object, QueryHelpers = object> {}

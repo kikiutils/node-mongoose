@@ -1,5 +1,4 @@
 import {
-    connection,
     deleteModel,
     model,
     Schema,
@@ -15,10 +14,8 @@ import {
     vi,
 } from 'vitest';
 
-import { buildMongooseModel } from '../../src/builders';
 import { mongooseLeanDecimal128ToStringPlugin } from '../../src/plugins/lean-decimal128-to-string';
 import { decimal128SchemaBuilder } from '../../src/schema-builders/decimal128';
-import type { BaseMongoosePaginateModel } from '../../src/types';
 
 let modelIndex = 0;
 const decimal = (value = '12.34') => Types.Decimal128.fromString(value);
@@ -218,47 +215,6 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
         const document = await TestModel.findOne();
         expect(document?.amount).toBe('12.34');
         expect(document?.get('amount', null, { getters: false })).toBeInstanceOf(Types.Decimal128);
-    });
-
-    it('should register through buildMongooseModel by default and support model opt-out', async ({ expect }) => {
-        for (const enabled of [
-            undefined,
-            true,
-            false,
-            {},
-            { enabledByDefault: false },
-        ]) {
-            const schema = new Schema<any, BaseMongoosePaginateModel<any>>(
-                { amount: marked() },
-                {
-                    autoCreate: false,
-                    autoIndex: false,
-                    bufferCommands: false,
-                },
-            );
-
-            const TestModel = buildMongooseModel(
-                'lean_decimal',
-                `LeanDecimal${modelIndex++}`,
-                schema,
-                {
-                    connection,
-                    plugins: { leanDecimal128ToString: enabled },
-                    timestamps: false,
-                },
-            );
-
-            vi.spyOn(TestModel.collection, 'findOne').mockImplementation(
-                async () => ({ amount: decimal() }),
-            );
-
-            const result = await TestModel.findOne().lean();
-            if (enabled !== false && !(typeof enabled === 'object' && enabled.enabledByDefault === false)) {
-                expect(result?.amount).toBe('12.34');
-                const raw = await TestModel.findOne().lean({ decimal128ToString: false });
-                expect(raw?.amount).toBeInstanceOf(Types.Decimal128);
-            } else expect(result?.amount).toBeInstanceOf(Types.Decimal128);
-        }
     });
 
     it('should convert discriminator-only paths when the discriminator key is projected out', async ({ expect }) => {

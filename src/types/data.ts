@@ -1,9 +1,7 @@
+import type { Types } from 'mongoose';
 import type { SetFieldType } from 'type-fest';
 
-import type {
-    BaseMongooseDocType,
-    SetFieldsToObjectId,
-} from './';
+import type { BaseMongooseDocType } from './';
 
 export type BaseMongooseModelData<CreatedAtField extends boolean = true, UpdatedAtField extends boolean = true> =
   & (CreatedAtField extends true ? { createdAt: string } : unknown)
@@ -21,7 +19,7 @@ export type DataToBaseMongooseDocType<
     UpdatedAtField extends boolean = true,
     IdField extends boolean = true,
 > = BaseMongooseDocType<
-    SetFieldsToObjectId<SetFieldType<T, DateFields, Date>, ObjectIdFields>,
+    SetFieldType<SetFieldType<T, DateFields, Date>, ObjectIdFields, Types.ObjectId>,
     CreatedAtField,
     UpdatedAtField,
     IdField

@@ -12,6 +12,8 @@ import type { BaseMongoosePaginateModel } from '../src/types';
 
 type TestModel = BaseMongoosePaginateModel<TestDoc>;
 
+const defaultUri = 'mongodb://127.0.0.1:27017/default';
+
 interface TestDoc {
     name?: null | string;
 }
@@ -21,7 +23,7 @@ describe('default connection', () => {
 
     beforeEach(() => {
         vi.resetModules();
-        vi.stubEnv('MONGODB_URI', '');
+        vi.stubEnv('MONGODB_URI', defaultUri);
         connection = mongoose.createConnection();
         vi.spyOn(mongoose, 'createConnection').mockReturnValue(connection);
     });
@@ -40,28 +42,31 @@ describe('default connection', () => {
         expect(mongoose.createConnection).not.toHaveBeenCalled();
     });
 
-    it('should create and reuse the default connection with the fallback URI', async ({ expect }) => {
+    it('should create and reuse the default connection with the environment URI', async ({ expect }) => {
         const { getDefaultMongooseConnection } = await import('../src/connection');
 
         expect(getDefaultMongooseConnection()).toBe(connection);
         expect(getDefaultMongooseConnection()).toBe(connection);
-        expect(mongoose.createConnection).toHaveBeenCalledExactlyOnceWith('mongodb://127.0.0.1:27017', undefined);
+        expect(mongoose.createConnection).toHaveBeenCalledExactlyOnceWith(defaultUri, undefined);
     });
 
-    it('should use the environment URI and configured connection options', async ({ expect }) => {
-        vi.stubEnv('MONGODB_URI', 'mongodb://127.0.0.1:27017/custom');
-        const { setCustomMongooseOptions } = await import('../src/options');
-        const { getDefaultMongooseConnection } = await import('../src/connection');
-        const options = {
-            maxPoolSize: 20,
-            serverSelectionTimeoutMS: 5000,
-        };
+    it.for([
+        undefined,
+        '',
+    ])(
+        'should throw without caching when MONGODB_URI is %j',
+        async (uri, { expect }) => {
+            vi.stubEnv('MONGODB_URI', uri);
+            const { getDefaultMongooseConnection } = await import('../src/connection');
 
-        setCustomMongooseOptions('defaultConnectionOptions', options);
-        getDefaultMongooseConnection();
+            expect(getDefaultMongooseConnection).toThrow('MONGODB_URI must be set');
+            expect(mongoose.createConnection).not.toHaveBeenCalled();
 
-        expect(mongoose.createConnection).toHaveBeenCalledExactlyOnceWith(process.env.MONGODB_URI, options);
-    });
+            vi.stubEnv('MONGODB_URI', defaultUri);
+
+            expect(getDefaultMongooseConnection()).toBe(connection);
+        },
+    );
 
     it.for([
         {
@@ -83,7 +88,7 @@ describe('default connection', () => {
             const result = getDefaultMongooseConnection();
 
             expect(result).toBe(connection);
-            expect(mongoose.createConnection).toHaveBeenCalledExactlyOnceWith('mongodb://127.0.0.1:27017', options);
+            expect(mongoose.createConnection).toHaveBeenCalledExactlyOnceWith(defaultUri, options);
         },
     );
 
@@ -173,6 +178,6 @@ describe('default connection', () => {
 
         expect(getDefaultMongooseConnection()).toBe(connection);
         expect(mongoose.createConnection)
-            .toHaveBeenCalledExactlyOnceWith('mongodb://127.0.0.1:27017', { maxPoolSize: 10 });
+            .toHaveBeenCalledExactlyOnceWith(defaultUri, { maxPoolSize: 10 });
     });
 });

@@ -10,72 +10,56 @@ import type {
 
 import { assertMongooseUpdateSuccess } from '../assertions';
 
-declare module 'mongoose' {
-    interface Document<
-        T = Types.ObjectId,
-        TQueryHelpers = any,
-        DocType = any,
-        TVirtuals = Record<string, any>,
-        // eslint-disable-next-line ts/no-empty-object-type
-        TSchemaOptions = {},
-    > {
-        assertUpdateSuccess: (
-            update?:
-              | UpdateQuery<Document<T, TQueryHelpers, DocType, TVirtuals, TSchemaOptions>>
-              | UpdateWithAggregationPipeline,
-            options?: null | QueryOptions,
-            expectedModifiedCount?: number,
-        ) => Promise<void>;
-    }
-
-    interface Model<
-        TRawDocType,
-        // eslint-disable-next-line ts/no-empty-object-type
-        TQueryHelpers = {},
-        // eslint-disable-next-line ts/no-empty-object-type
-        TInstanceMethods = {},
-        // eslint-disable-next-line ts/no-empty-object-type
-        TVirtuals = {},
-        // eslint-disable-next-line unused-imports/no-unused-vars
-        THydratedDocumentType = HydratedDocument<TRawDocType, TInstanceMethods & TVirtuals, TQueryHelpers, TVirtuals>,
-        // eslint-disable-next-line unused-imports/no-unused-vars
-        TSchema = any,
-    > {
-        assertUpdateSuccess: (
-            filter: QueryFilter<TRawDocType>,
-            update: UpdateQuery<TRawDocType> | UpdateWithAggregationPipeline,
-            options?: (mongo.UpdateOptions & MongooseUpdateQueryOptions<TRawDocType>) | null,
-            expectedModifiedCount?: number,
-        ) => Promise<void>;
-    }
+export interface MongooseAssertionsDocumentMethods<RawDocType> {
+    assertUpdateSuccess: (
+        update?: UpdateQuery<RawDocType> | UpdateWithAggregationPipeline,
+        options?: null | QueryOptions,
+    ) => Promise<void>;
 }
 
-export function mongooseAssertionsPlugin<S extends Schema>(schema: S) {
+export interface MongooseAssertionsModelStatics<RawDocType> {
+    assertUpdateManySuccess: (
+        filter: QueryFilter<RawDocType>,
+        update: UpdateQuery<RawDocType> | UpdateWithAggregationPipeline,
+        options?: (mongo.UpdateOptions & MongooseUpdateQueryOptions<RawDocType>) | null,
+        minModifiedCount?: number,
+    ) => Promise<void>;
+
+    assertUpdateOneSuccess: (
+        filter: QueryFilter<RawDocType>,
+        update: UpdateQuery<RawDocType> | UpdateWithAggregationPipeline,
+        options?: (mongo.UpdateOptions & MongooseUpdateQueryOptions<RawDocType>) | null,
+    ) => Promise<void>;
+}
+
+export function mongooseAssertionsPlugin(schema: Schema) {
     schema.method(
         'assertUpdateSuccess',
-        async function (
-            update?: UpdateQuery<any> | UpdateWithAggregationPipeline,
-            options?: null | QueryOptions,
-            expectedModifiedCount?: number,
-        ) {
-            return await assertMongooseUpdateSuccess(this.updateOne(update, options), expectedModifiedCount);
+        async function (update?: UpdateQuery<any> | UpdateWithAggregationPipeline, options?: null | QueryOptions) {
+            return await assertMongooseUpdateSuccess(this.updateOne(update, options));
         },
     );
 
     schema.static(
-        'assertUpdateSuccess',
+        'assertUpdateManySuccess',
         async function (
             filter: QueryFilter<any>,
             update: UpdateQuery<any> | UpdateWithAggregationPipeline,
             options?: (mongo.UpdateOptions & MongooseUpdateQueryOptions<any>) | null,
-            expectedModifiedCount: number = 1,
+            minModifiedCount?: number,
         ) {
-            return await assertMongooseUpdateSuccess(
-                expectedModifiedCount === 1
-                    ? this.updateOne(filter, update, options)
-                    : this.updateMany(filter, update, options),
-                expectedModifiedCount,
-            );
+            return await assertMongooseUpdateSuccess(this.updateMany(filter, update, options), minModifiedCount);
+        },
+    );
+
+    schema.static(
+        'assertUpdateOneSuccess',
+        async function (
+            filter: QueryFilter<any>,
+            update: UpdateQuery<any> | UpdateWithAggregationPipeline,
+            options?: (mongo.UpdateOptions & MongooseUpdateQueryOptions<any>) | null,
+        ) {
+            return await assertMongooseUpdateSuccess(this.updateOne(filter, update, options));
         },
     );
 }
