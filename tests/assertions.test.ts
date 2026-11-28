@@ -3,7 +3,10 @@ import {
     deleteModel,
     Schema,
 } from 'mongoose';
-import type { mongo } from 'mongoose';
+import type {
+    mongo,
+    SchemaOptions,
+} from 'mongoose';
 import {
     afterEach,
     describe,
@@ -13,6 +16,7 @@ import {
 
 import { assertMongooseUpdateSuccess } from '../src/assertions';
 import { buildMongooseModel } from '../src/builders';
+import { MongooseUpdateConflictError } from '../src/errors/mongoose-update-conflict-error';
 import type { BaseMongoosePaginateModel } from '../src/types';
 
 interface TestDoc {
@@ -21,7 +25,7 @@ interface TestDoc {
 
 let modelIndex = 0;
 
-function createModel(timestamps?: false) {
+function createModel(timestamps?: SchemaOptions['timestamps']) {
     const schema = new Schema<TestDoc, BaseMongoosePaginateModel<TestDoc>>(
         { name: String },
         {
@@ -153,6 +157,93 @@ describe('mongooseAssertionsPlugin', () => {
             .toThrow('cast update is empty');
 
         expect(updateOne).not.toHaveBeenCalled();
+    });
+
+    it.for([
+        {
+            path: 'updatedAt',
+            timestamps: undefined,
+        },
+        {
+            path: 'modifiedAt',
+            timestamps: { updatedAt: 'modifiedAt' },
+        },
+    ])(
+        'should update only while the $path timestamp is unchanged',
+        async ({ path, timestamps }, { expect }) => {
+            const TestModel = createModel(timestamps);
+            const document = new TestModel({ name: 'a' });
+            const updatedAt = '2026-01-01T00:00:00.000Z';
+            const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
+
+            await expect(document.updateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBe(true);
+            expect(updateOne.mock.calls[0]?.[0]).toEqual({
+                _id: document._id,
+                [path]: new Date(updatedAt),
+            });
+
+            updateOne.mockResolvedValue(updateResult({
+                matchedCount: 0,
+                modifiedCount: 0,
+            }));
+
+            await expect(document.updateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBe(false);
+            await expect(document.assertUpdateIfUnmodified(updatedAt, { $set: { name: 'b' } }))
+                .rejects
+                .toBeInstanceOf(MongooseUpdateConflictError);
+        },
+    );
+
+    it.for([
+        { updatedAt: false },
+        { updatedAt: '' },
+    ])(
+        'should reject conditional updates on schemas without an updatedAt timestamp (%j)',
+        async (timestamps, { expect }) => {
+            const document = new (createModel(timestamps))({ name: 'a' });
+
+            await expect(document.updateIfUnmodified(new Date(), { $set: { name: 'b' } }))
+                .rejects
+                .toThrow('requires the schema to have an updatedAt timestamp');
+        },
+    );
+
+    it('should reject conditional updates on documents loaded without _id', async ({ expect }) => {
+        const TestModel = createModel();
+        vi.spyOn(TestModel.collection, 'findOne').mockResolvedValue({ name: 'a' });
+        const updateOne = vi.spyOn(TestModel.collection, 'updateOne');
+        const document = await TestModel.findOne().select('-_id');
+
+        await expect(document!.updateIfUnmodified(new Date(), { $set: { name: 'b' } })).rejects.toThrow('requires the document _id');
+        expect(updateOne).not.toHaveBeenCalled();
+    });
+
+    it('should run conditional updates in the document session unless one is given', async ({ expect }) => {
+        const TestModel = createModel();
+        const document = new TestModel({ name: 'a' });
+        const documentSession = { id: 'document' } as unknown as mongo.ClientSession;
+        const givenSession = { id: 'given' } as unknown as mongo.ClientSession;
+        vi.spyOn(document, '$session').mockReturnValue(documentSession);
+        const updateOne = vi.spyOn(TestModel, 'updateOne').mockResolvedValue(updateResult());
+
+        await document.updateIfUnmodified(new Date(), { $set: { name: 'b' } });
+        await document.updateIfUnmodified(new Date(), { $set: { name: 'b' } }, { session: givenSession });
+        await document.updateIfUnmodified(new Date(), { $set: { name: 'b' } }, { session: null });
+
+        expect(updateOne.mock.calls.map(([, , options]) => options)).toEqual([
+            { session: documentSession },
+            { session: givenSession },
+            { session: null },
+        ]);
+    });
+
+    it('should leave the session to Mongoose when neither the document nor the options have one', async ({ expect }) => {
+        const TestModel = createModel();
+        const updateOne = vi.spyOn(TestModel, 'updateOne').mockResolvedValue(updateResult());
+
+        await new TestModel({ name: 'a' }).updateIfUnmodified(new Date(), { $set: { name: 'b' } });
+
+        expect(updateOne.mock.calls[0]?.[2]).toBeUndefined();
     });
 
     it('should update the document by its _id and reject unmodified updates', async ({ expect }) => {

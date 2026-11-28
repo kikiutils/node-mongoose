@@ -86,6 +86,16 @@ describe('document _id types', () => {
         expectTypeOf<Doc>().not.toHaveProperty('id');
     });
 
+    it('should infer timestamp fields from the data type by default', () => {
+        type WithoutTimestamps = DataToBaseMongooseDocType<{ name: string }>;
+        type CreatedOnly = DataToBaseMongooseDocType<{ createdAt: string; name: string }>;
+        expectTypeOf<WithoutTimestamps>().not.toHaveProperty('createdAt');
+        expectTypeOf<WithoutTimestamps>().not.toHaveProperty('updatedAt');
+        expectTypeOf<CreatedOnly['createdAt']>().toEqualTypeOf<Date>();
+        expectTypeOf<CreatedOnly>().not.toHaveProperty('updatedAt');
+        expectTypeOf<DataToBaseMongooseDocType<{ createdAt?: string }>['createdAt']>().toEqualTypeOf<Date>();
+    });
+
     it('should support custom and disabled ids in data conversions', () => {
         type Custom = DataToBaseMongooseDocType<{ _id: string; id: string }>;
         type Child = DataToBaseMongooseDocType<{ _id: number; name: string }, never, never, false, false, false>;
@@ -126,6 +136,8 @@ describe('assertion method types', () => {
         type Found = NonNullable<Awaited<ReturnType<BuiltModel['findOne']>>>;
         type Paginated = Awaited<ReturnType<BuiltModel['paginate']>>['docs'][number];
         expectTypeOf<Created>().toHaveProperty('assertUpdateSuccess');
+        expectTypeOf<Created>().toHaveProperty('assertUpdateIfUnmodified');
+        expectTypeOf<Created>().toHaveProperty('updateIfUnmodified');
         expectTypeOf<Created>().toHaveProperty('rename');
         expectTypeOf<Found>().toHaveProperty('assertUpdateSuccess');
         expectTypeOf<Paginated>().toHaveProperty('assertUpdateSuccess');

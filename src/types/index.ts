@@ -27,7 +27,12 @@ export type BaseMongooseDocType<
   & (UpdatedAtField extends true ? { updatedAt: Date } : unknown);
 
 export type BaseMongooseHydratedDocument<DocType, InstanceMethodsAndOverrides = object, QueryHelpers = object> =
-    HydratedDocument<DocType, InstanceMethodsAndOverrides & MongooseAssertionsDocumentMethods<DocType>, QueryHelpers>;
+    HydratedDocument<DocType, BaseMongooseInstanceMethods<DocType, InstanceMethodsAndOverrides>, QueryHelpers>;
+
+type BaseMongooseInstanceMethods<RawDocType, InstanceMethodsAndOverrides> =
+  & BaseMongooseDocumentMethods<RawDocType>
+  & InstanceMethodsAndOverrides
+  & MongooseAssertionsDocumentMethods<RawDocType>;
 
 export type BaseMongoosePaginateModel<RawDocType, InstanceMethodsAndOverrides = object, QueryHelpers = object> =
   & BaseMongooseModelStatics<RawDocType, InstanceMethodsAndOverrides, QueryHelpers>
@@ -35,7 +40,7 @@ export type BaseMongoosePaginateModel<RawDocType, InstanceMethodsAndOverrides = 
   & PaginateModel<
       RawDocType,
       QueryHelpers,
-      InstanceMethodsAndOverrides & MongooseAssertionsDocumentMethods<RawDocType>
+      BaseMongooseInstanceMethods<RawDocType, InstanceMethodsAndOverrides>
   >;
 
 export type MongooseDocumentOrObjectId<D> = D | string | Types.ObjectId;
@@ -59,7 +64,16 @@ export type OmitMongooseTimestampAndOtherFields<T, K extends PropertyKey = never
 >;
 
 /**
- * Augment this interface to type statics added to every built model, e.g. from `beforeModelBuild`.
+ * Augment this interface to type methods added to the documents of every built model, e.g. from a
+ * `addBeforeMongooseModelBuildHook` hook.
+ */
+// @ts-expect-error The type parameter is only used by augmentations.
+// eslint-disable-next-line unused-imports/no-unused-vars
+export interface BaseMongooseDocumentMethods<RawDocType> {}
+
+/**
+ * Augment this interface to type statics added to every built model, e.g. from a `addBeforeMongooseModelBuildHook`
+ * hook.
  */
 // @ts-expect-error The type parameters are only used by augmentations.
 // eslint-disable-next-line unused-imports/no-unused-vars
