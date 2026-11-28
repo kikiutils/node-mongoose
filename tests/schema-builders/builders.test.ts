@@ -191,6 +191,16 @@ describe('schema builders', () => {
     });
 
     describe('enum', () => {
+        it('should keep values of plain objects whose keys look numeric', ({ expect }) => {
+            expect(s.string().enum({
+                200: 'ok',
+                404: 'missing',
+            }).optional().enum).toEqual([
+                'ok',
+                'missing',
+            ]);
+        });
+
         it.for([
             {
                 build: () => s.string().enum(NumericStatus),

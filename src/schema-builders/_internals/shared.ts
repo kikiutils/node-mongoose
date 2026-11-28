@@ -248,9 +248,12 @@ export function getEnumValues<Value extends number | string>(
     if (Array.isArray(input)) values = [...input as readonly Value[]];
     else {
         const enumObject = input as EnumObject;
-        // Numeric TypeScript enums also map each value back to its name under a numeric key.
+        // Numeric TypeScript enums also map each value back to its name; only such entries are skipped.
         values = objectKeys(enumObject)
-            .filter((key) => Number.isNaN(Number(key)))
+            .filter((key) => {
+                const value = enumObject[key];
+                return typeof value !== 'string' || enumObject[value] !== Number(key);
+            })
             .map((key) => enumObject[key])
             .filter((value): value is Value => valueType === 'number' ? typeof value === 'number' : typeof value === 'string');
     }
