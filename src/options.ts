@@ -1,8 +1,35 @@
+import type {
+    ConnectOptions,
+    Schema,
+} from 'mongoose';
+
 import {
     customMongooseOptions,
     mongooseConnectionState,
 } from './_internals';
-import type { CustomMongooseOptions } from './types/options';
+import type { BaseMongoosePaginateModel } from './types';
+
+export interface CustomMongooseOptions {
+    /**
+     * Runs on every schema passed to `buildMongooseModel`, after the built-in plugins and timestamps are applied
+     * and before the model is compiled.
+     */
+    beforeModelBuild?: <
+        DocType,
+        Model extends BaseMongoosePaginateModel<DocType, InstanceMethodsAndOverrides, QueryHelpers>,
+        InstanceMethodsAndOverrides = object,
+        QueryHelpers = object,
+    >(
+        schema: Schema<
+            DocType,
+            Model,
+            InstanceMethodsAndOverrides,
+            QueryHelpers
+        >,
+    ) => void;
+
+    defaultConnectionOptions?: ConnectOptions;
+}
 
 export function setCustomMongooseOptions<K extends keyof CustomMongooseOptions>(
     key: K,
