@@ -12,10 +12,6 @@ import type {
 
 import type { PaginateModel } from './paginate';
 
-/**
- * Raw document type with an ObjectId by default, or the `_id` type declared in T.
- * Set IdField to false for schemas with `_id: false`. Nested fields are left unchanged.
- */
 export type BaseMongooseDocType<
     T,
     CreatedAtField extends boolean = true,
@@ -30,9 +26,6 @@ export type BaseMongooseDocType<
   )
   & (UpdatedAtField extends true ? { updatedAt: Date } : unknown);
 
-/**
- * Hydrated document of a model built with `buildMongooseModel`, including the methods its plugins add.
- */
 export type BaseMongooseHydratedDocument<DocType, InstanceMethodsAndOverrides = object, QueryHelpers = object> =
     HydratedDocument<DocType, InstanceMethodsAndOverrides & MongooseAssertionsDocumentMethods<DocType>, QueryHelpers>;
 

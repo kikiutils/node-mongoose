@@ -91,9 +91,6 @@ export interface PaginateOptions {
     page?: number;
 
     /**
-     * Whether to apply pagination to the query results.
-     *
-     * @remarks
      * If `false`, the pagination plugin does not apply its page-based `skip` or `limit`. Explicit query options
      * and other query conditions still apply.
      *

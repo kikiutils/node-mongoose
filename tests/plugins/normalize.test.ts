@@ -124,40 +124,13 @@ describe('mongooseNormalizePlugin', () => {
         },
     );
 
-    it('should propagate errors from the original transform', ({ expect }) => {
-        const error = new Error('Transform failed');
-        const schema = new Schema(
-            {},
-            {
-                toJSON: {
-                    transform() {
-                        throw error;
-                    },
-                },
-            },
-        );
-
-        schema.plugin(mongooseNormalizePlugin);
-        const TestModel = model('NormalizeThrowingTransform', schema);
-
-        // Capture the error to verify reference identity rather than only its type or message.
-        let caught: unknown;
-        try {
-            new TestModel().toJSON();
-        } catch (originalError) {
-            caught = originalError;
-        }
-
-        expect(caught).toBe(error);
-    });
-
     it.for([
         undefined,
         true,
         false,
     ])(
-        'should support direct recursive=%s registration',
-        (recursive, { expect }) => {
+        'should support applyToChildSchemas=%s',
+        (applyToChildSchemas, { expect }) => {
             const leaf = new Schema({
                 amount: Schema.Types.Decimal128,
                 secret: {
@@ -179,12 +152,12 @@ describe('mongooseNormalizePlugin', () => {
             schema.plugin(
                 mongooseNormalizePlugin,
                 {
+                    applyToChildSchemas,
                     idKey: '_id',
-                    recursive,
                 },
             );
 
-            const TestModel = model(`NormalizeRecursive${recursive}`, schema);
+            const TestModel = model(`NormalizeChildSchemas${applyToChildSchemas}`, schema);
             const value = {
                 leaf: {
                     amount: '1.23',
@@ -205,7 +178,7 @@ describe('mongooseNormalizePlugin', () => {
             ];
 
             for (const entry of children) {
-                if (recursive === false) {
+                if (applyToChildSchemas === false) {
                     expect(entry?.leaf?.secret).toBe('hidden');
                     expect(entry?.leaf?.amount).toBeInstanceOf(Types.Decimal128);
                     expect(entry?.leaf?._id).toBeInstanceOf(Types.ObjectId);

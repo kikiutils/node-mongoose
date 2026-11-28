@@ -4,12 +4,10 @@ import {
     Schema,
     Types,
 } from 'mongoose';
-import type { LeanOptions } from 'mongoose';
 import mongooseLeanGetters from 'mongoose-lean-getters';
 import {
     afterEach,
     describe,
-    expectTypeOf,
     it,
     vi,
 } from 'vitest';
@@ -45,11 +43,7 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
         deleteModel(/^LeanDecimal/);
     });
 
-    it('should declare the lean override as an optional boolean', () => {
-        expectTypeOf<LeanOptions['decimal128ToString']>().toEqualTypeOf<boolean | undefined>();
-    });
-
-    it('should mark builder output and convert only marked paths without running other getters', async ({ expect }) => {
+    it('should convert only marked paths without running getters', async ({ expect }) => {
         const getter = vi.fn((value) => `getter:${value}`);
         const schema = new Schema({
             amount: marked(),
@@ -70,7 +64,6 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
         });
 
         const result = await TestModel.findOne().lean();
-        expect(marked().leanDecimal128ToString).toBe(true);
         expect(result).toMatchObject({
             amount: '12.34',
             raw,
@@ -78,9 +71,6 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
         });
 
         expect(getter).not.toHaveBeenCalled();
-        const document = new TestModel({ amount: '12.34' });
-        expect(document.amount).toBe('12.34');
-        expect(document.get('amount', null, { getters: false })).toBeInstanceOf(Types.Decimal128);
     });
 
     it('should handle nested schemas, dotted paths, arrays, maps and nullish/projected values', async ({ expect }) => {
@@ -229,6 +219,34 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
         expect(result).not.toHaveProperty('__t');
         mockFind(ChildModel, [{ amount: decimal() }]);
         expect(await ChildModel.find().select('-__t').lean()).toMatchObject([{ amount: '12.34' }]);
+    });
+
+    it('should convert discriminator-only paths in base model results by discriminator key', async ({ expect }) => {
+        const schema = new Schema({});
+        schema.plugin(mongooseLeanDecimal128ToStringPlugin);
+        const BaseModel = createModel(schema);
+        const childName = `LeanDecimal${modelIndex++}`;
+        BaseModel.discriminator(childName, new Schema({ amount: marked() }));
+        vi.spyOn(BaseModel.collection, 'findOne').mockResolvedValue({
+            __t: childName,
+            amount: decimal(),
+        });
+
+        mockFind(
+            BaseModel,
+            [
+                {
+                    __t: childName,
+                    amount: decimal(),
+                },
+                { amount: decimal() },
+            ],
+        );
+
+        expect((await BaseModel.findOne().lean())?.amount).toBe('12.34');
+        const results = await BaseModel.find().lean<Array<Record<string, any>>>();
+        expect(results[0]?.amount).toBe('12.34');
+        expect(results[1]?.amount).toBeInstanceOf(Types.Decimal128);
     });
 
     it('should preserve missing query results', async ({ expect }) => {

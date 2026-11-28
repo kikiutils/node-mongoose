@@ -14,30 +14,13 @@ import {
 } from 'ts-extras';
 
 export interface MongooseNormalizePluginOptions {
-    /**
-     * Output key for the serialized `_id`; an `undefined` identifier is omitted.
-     *
-     * @defaultValue `'id'`
-     */
+    applyToChildSchemas?: boolean;
     idKey?: '_id' | 'id';
-
-    /**
-     * Whether to register normalization on child schemas too.
-     *
-     * @defaultValue `true`
-     */
-    recursive?: boolean;
-
-    /**
-     * @defaultValue `true`
-     */
     toHexIdIfObjectId?: boolean;
 }
 
-// Constants/Variables
 const registeredSchemas = new WeakSet<Schema>();
 
-// Functions
 function containsDecimal128(schemaType: SchemaType): boolean {
     if (schemaType.instance === 'Decimal128') return true;
     const embeddedSchemaType = schemaType.getEmbeddedSchemaType();
@@ -81,18 +64,7 @@ function decimal128ToString(value: unknown, schemaType: SchemaType): unknown {
 }
 
 /**
- * Registers JSON normalization on a Mongoose schema.
- *
- * @remarks
- * Mutates the schema's `toJSON` configuration while preserving its other options. The transform removes the
- * schema's version key, normalizes `_id` according to the plugin options, removes schema paths marked `private`,
- * and converts `Decimal128` values (including inside arrays and maps) to strings.
- *
- * If an existing transform is a function, invokes it after normalization. If it returns `undefined`,
- * preserves the normalized output and any mutations made by that transform; otherwise, uses its return value.
- * Registers itself on child schemas unless `recursive` is false. Does not configure `toObject`.
  * Paths are collected at registration, so register after the schema's paths are defined.
- * Registration is idempotent per schema; the first registration's options take precedence.
  */
 export function mongooseNormalizePlugin(
     schema: Schema,
@@ -145,7 +117,7 @@ export function mongooseNormalizePlugin(
         },
     );
 
-    if (pluginOptions?.recursive !== false) {
+    if (pluginOptions?.applyToChildSchemas !== false) {
         schema.childSchemas.forEach(({ schema: child }) => child.plugin(mongooseNormalizePlugin, pluginOptions));
     }
 }

@@ -1,13 +1,7 @@
 import type { mongo } from 'mongoose';
 
 /**
- * Throws unless the update was acknowledged and modified or upserted at least `minModifiedCount` documents.
- *
- * @remarks
  * Matched documents whose values were already equal to the update do not count as modified.
- *
- * @throws {TypeError} If `minModifiedCount` is not a number.
- * @throws {RangeError} If `minModifiedCount` is not a positive safe integer.
  */
 export async function assertMongooseUpdateSuccess(
     update: PromiseLike<mongo.UpdateResult<any>>,

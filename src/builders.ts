@@ -14,34 +14,13 @@ import type { MongooseNormalizePluginOptions } from './plugins/normalize';
 import type { BaseMongoosePaginateModel } from './types';
 
 export interface BuildMongooseModelOptions {
-    /**
-     * Defaults to the lazily created default connection.
-     */
     connection?: Connection;
     plugins?: {
-        /**
-         * An object enables the plugin with custom options.
-         *
-         * @defaultValue `true`
-         */
         leanDecimal128ToString?: boolean | MongooseLeanDecimal128ToStringPluginOptions;
-
-        /**
-         * An object enables the plugin with custom options.
-         *
-         * @defaultValue `true`
-         */
         normalize?: boolean | MongooseNormalizePluginOptions;
     };
 }
 
-/**
- * Registers the package plugins on `schema` (mutating it) and compiles the model.
- *
- * @remarks
- * Timestamps are enabled unless the schema configures `timestamps` itself; set `timestamps: false` in the schema
- * options to disable them.
- */
 export function buildMongooseModel<
     DocType,
     Model extends BaseMongoosePaginateModel<DocType, InstanceMethodsAndOverrides, QueryHelpers>,

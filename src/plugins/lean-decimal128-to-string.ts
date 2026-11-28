@@ -12,44 +12,39 @@ import {
 
 declare module 'mongoose' {
     interface LeanOptions {
-        /**
-         * Overrides `enabledByDefault` for this query.
-         */
         decimal128ToString?: boolean;
     }
 }
 
 export interface MongooseLeanDecimal128ToStringPluginOptions {
-    /**
-     * Whether marked fields are converted on lean queries that do not set `decimal128ToString`.
-     *
-     * @defaultValue `true`
-     */
     enabledByDefault?: boolean;
 }
 
-// Constants/Variables
+const conversionPathsCache = new WeakMap<Schema, Array<[pathSegments: string[], schemaType: SchemaType]>>();
 const registeredSchemas = new WeakSet<Schema>();
 
-// Functions
 const isNonNullObject = (value: unknown): value is Record<string, any> => value !== null && typeof value === 'object';
+
+function canContainMarkedDecimal128(schemaType: SchemaType): boolean {
+    // Subdocument schemas are filtered by their own cached paths when converted.
+    if (schemaType.schema) return true;
+    if (schemaType.instance === 'Decimal128') return schemaType.options.leanDecimal128ToString === true;
+    const embeddedSchemaType = schemaType.getEmbeddedSchemaType();
+    return !!embeddedSchemaType && canContainMarkedDecimal128(embeddedSchemaType);
+}
 
 function convertDocument(schema: Schema, value: unknown) {
     if (!isNonNullObject(value)) return;
     const discriminatorKey = schema.get('discriminatorKey') ?? '__t';
-    const discriminatorSchema = objectValues(schema.discriminators ?? {}).find(
+    const discriminatorSchema = schema.discriminators && objectValues(schema.discriminators).find(
         (childSchema) => childSchema.get('discriminatorKey') === discriminatorKey
           && (childSchema as Schema & { discriminatorMapping?: { value: unknown } }).discriminatorMapping?.value
           === value[discriminatorKey],
     );
 
-    const documentSchema = discriminatorSchema ?? schema;
-    documentSchema.eachPath((path, schemaType) => {
-        // Maps are handled through their embedded schema type, not their synthetic $* path.
-        const pathSegments = path.split('.');
-        if (pathSegments.includes('$*')) return;
+    for (const [pathSegments, schemaType] of getConversionPaths(discriminatorSchema ?? schema)) {
         convertPath(value, pathSegments, schemaType);
-    });
+    }
 }
 
 function convertPath(value: unknown, pathSegments: string[], schemaType: SchemaType) {
@@ -101,16 +96,31 @@ function convertValue(value: unknown, schemaType: SchemaType): unknown {
     return value;
 }
 
+function getConversionPaths(schema: Schema) {
+    let conversionPaths = conversionPathsCache.get(schema);
+    if (conversionPaths) return conversionPaths;
+    conversionPaths = [];
+    schema.eachPath((path, schemaType) => {
+        // Maps are handled through their embedded schema type, not their synthetic $* path.
+        const pathSegments = path.split('.');
+        if (!pathSegments.includes('$*') && canContainMarkedDecimal128(schemaType)) {
+            conversionPaths.push([
+                pathSegments,
+                schemaType,
+            ]);
+        }
+    });
+
+    conversionPathsCache.set(schema, conversionPaths);
+    return conversionPaths;
+}
+
 /**
- * Converts marked Decimal128 fields to strings on lean queries without invoking getters.
+ * Converts paths marked by `decimal128SchemaBuilder().setToStringGetter` on lean queries.
  *
  * @remarks
- * `decimal128SchemaBuilder().setToStringGetter` sets the `leanDecimal128ToString` schema-path option.
- * Query-level `lean({ decimal128ToString: false })` disables this plugin only, not other plugins.
- * Existing strings and nullish values are preserved. Missing/projected-out fields are not added.
- * Supports nested schemas, arrays and maps. Aggregate results are intentionally not transformed.
- * Registration is idempotent; the first registration's default options take precedence.
- * Runtime conversion does not override Mongoose's inferred lean result types.
+ * Aggregate results are intentionally not transformed. Convertible paths are collected per schema on its first
+ * converted query; paths added later are ignored. Mongoose's inferred lean result types still say Decimal128.
  */
 export function mongooseLeanDecimal128ToStringPlugin(
     schema: Schema,

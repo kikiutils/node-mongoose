@@ -60,6 +60,10 @@ describe('buildMongooseModel', () => {
             normalize: undefined,
         },
         {
+            expected: 'id',
+            normalize: true,
+        },
+        {
             expected: 'raw',
             normalize: false,
         },
@@ -83,6 +87,10 @@ describe('buildMongooseModel', () => {
         {
             converted: true,
             leanDecimal128ToString: undefined,
+        },
+        {
+            converted: true,
+            leanDecimal128ToString: true,
         },
         {
             converted: false,

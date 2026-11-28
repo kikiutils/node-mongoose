@@ -31,6 +31,9 @@ export interface CustomMongooseOptions {
     defaultConnectionOptions?: ConnectOptions;
 }
 
+/**
+ * @throws {Error} If `defaultConnectionOptions` is set after the default connection has been created.
+ */
 export function setCustomMongooseOptions<K extends keyof CustomMongooseOptions>(
     key: K,
     value: CustomMongooseOptions[K],
