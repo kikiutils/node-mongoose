@@ -4,7 +4,7 @@ import type {
 } from 'mongoose';
 import mongoosePaginate from 'mongoose-paginate-v2';
 
-import { customMongooseOptions } from './_internals';
+import { beforeModelBuildHooks } from './_internals';
 import { getDefaultMongooseConnection } from './connection';
 import { mongooseAssertionsPlugin } from './plugins/assertions';
 import { mongooseLeanDecimal128ToStringPlugin } from './plugins/lean-decimal128-to-string';
@@ -35,9 +35,9 @@ export function buildMongooseModel<
 ): Model {
     // Resolve first so a missing default connection fails before the schema is mutated.
     const connection = options?.connection ?? getDefaultMongooseConnection();
-    // Runs first so its `toJSON` and `timestamps` settings are seen by the plugins and defaults below, and once per
-    // schema because a rebuilt schema already has its `toJSON` options locked.
-    if (!builtSchemas.has(schema)) customMongooseOptions.beforeModelBuild?.(schema);
+    // Hooks run first so their `toJSON` and `timestamps` settings are seen by the plugins and defaults below, and once
+    // per schema because a rebuilt schema already has its `toJSON` options locked.
+    if (!builtSchemas.has(schema)) [...beforeModelBuildHooks].forEach((hook) => hook(schema));
     builtSchemas.add(schema);
     const leanDecimal128ToStringPluginOptions = options?.plugins?.leanDecimal128ToString;
     if (leanDecimal128ToStringPluginOptions !== false) {

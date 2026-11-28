@@ -1,7 +1,11 @@
 import type { Connection } from 'mongoose';
 
-import type { CustomMongooseOptions } from './options';
+import type {
+    BeforeMongooseModelBuildHook,
+    CustomMongooseOptions,
+} from './options';
 
+export const beforeModelBuildHooks: BeforeMongooseModelBuildHook[] = [];
 export const customMongooseOptions: CustomMongooseOptions = {};
 export const mongooseConnectionState: { defaultConnection?: Connection } = {};
 

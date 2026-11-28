@@ -92,9 +92,9 @@ describe('default connection', () => {
         },
     );
 
-    it('should allow beforeModelBuild changes after the default connection is created', async ({ expect }) => {
+    it('should run before-build hooks added after the default connection is created', async ({ expect }) => {
         const { getDefaultMongooseConnection } = await import('../src/connection');
-        const { setCustomMongooseOptions } = await import('../src/options');
+        const { addBeforeMongooseModelBuildHook } = await import('../src/options');
         const { buildMongooseModel } = await import('../src/builders');
         getDefaultMongooseConnection();
         const schema = new Schema<TestDoc, TestModel>(
@@ -105,7 +105,7 @@ describe('default connection', () => {
             },
         );
 
-        setCustomMongooseOptions('beforeModelBuild', (schema) => schema.set('versionKey', false));
+        addBeforeMongooseModelBuildHook((schema) => schema.set('versionKey', false));
 
         const model = buildMongooseModel('configured', 'Configured', schema);
 

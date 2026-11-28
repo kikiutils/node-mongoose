@@ -4,31 +4,31 @@ import type {
 } from 'mongoose';
 
 import {
+    beforeModelBuildHooks,
     customMongooseOptions,
     mongooseConnectionState,
 } from './_internals';
-import type { BaseMongoosePaginateModel } from './types';
+
+export type BeforeMongooseModelBuildHook = (schema: Schema<any, any, any, any>) => void;
 
 export interface CustomMongooseOptions {
-    /**
-     * Runs on every schema passed to `buildMongooseModel`, before the package plugins and the `timestamps` default
-     * are applied.
-     */
-    beforeModelBuild?: <
-        DocType,
-        Model extends BaseMongoosePaginateModel<DocType, InstanceMethodsAndOverrides, QueryHelpers>,
-        InstanceMethodsAndOverrides = object,
-        QueryHelpers = object,
-    >(
-        schema: Schema<
-            DocType,
-            Model,
-            InstanceMethodsAndOverrides,
-            QueryHelpers
-        >,
-    ) => void;
-
     defaultConnectionOptions?: ConnectOptions;
+}
+
+/**
+ * Hooks run in registration order on every schema passed to `buildMongooseModel`, once per schema, before the
+ * package plugins and the `timestamps` default are applied.
+ *
+ * @returns A function that removes the hook.
+ */
+export function addBeforeMongooseModelBuildHook(hook: BeforeMongooseModelBuildHook) {
+    // Wrapping keeps each registration distinct, so removing one never removes another of the same function.
+    const registration: BeforeMongooseModelBuildHook = (schema) => hook(schema);
+    beforeModelBuildHooks.push(registration);
+    return () => {
+        const index = beforeModelBuildHooks.indexOf(registration);
+        if (index !== -1) beforeModelBuildHooks.splice(index, 1);
+    };
 }
 
 /**

@@ -17,11 +17,12 @@ import {
 
 import { buildMongooseModel } from '../src/builders';
 import type { BuildMongooseModelOptions } from '../src/builders';
-import { setCustomMongooseOptions } from '../src/options';
+import { addBeforeMongooseModelBuildHook } from '../src/options';
 import * as s from '../src/schema-builders';
 import type { BaseMongoosePaginateModel } from '../src/types';
 
 let modelIndex = 0;
+const removeHooks: Array<() => void> = [];
 
 function build(
     definition: SchemaDefinition,
@@ -51,7 +52,7 @@ function build(
 
 describe('buildMongooseModel', () => {
     afterEach(() => {
-        setCustomMongooseOptions('beforeModelBuild', undefined);
+        removeHooks.splice(0).forEach((removeHook) => removeHook());
         vi.restoreAllMocks();
         deleteModel(/^Builders/);
     });
@@ -158,14 +159,37 @@ describe('buildMongooseModel', () => {
         expect(currentTime).toHaveBeenCalledOnce();
     });
 
-    it('should apply beforeModelBuild toJSON options once per schema and still normalize', ({ expect }) => {
-        let beforeModelBuildCalls = 0;
-        setCustomMongooseOptions(
-            'beforeModelBuild',
-            (schema) => {
-                beforeModelBuildCalls++;
+    it('should keep other hooks when a hook removes itself or a repeated registration is removed', ({ expect }) => {
+        const calls: string[] = [];
+        const hook = () => calls.push('shared');
+        const removeSelf: Array<() => void> = [];
+        removeSelf.push(addBeforeMongooseModelBuildHook(() => {
+            calls.push('self');
+            removeSelf[0]!();
+        }));
+
+        const removeFirstShared = addBeforeMongooseModelBuildHook(hook);
+        removeHooks.push(addBeforeMongooseModelBuildHook(hook));
+        removeFirstShared();
+        removeFirstShared();
+        build({ name: String });
+        build({ name: String });
+
+        expect(calls).toEqual([
+            'self',
+            'shared',
+            'shared',
+        ]);
+    });
+
+    it('should run before-build hooks in order, once per schema, and still normalize', ({ expect }) => {
+        const calls: string[] = [];
+        removeHooks.push(
+            addBeforeMongooseModelBuildHook((schema) => {
+                calls.push('first');
                 schema.set('toJSON', { virtuals: true });
-            },
+            }),
+            addBeforeMongooseModelBuildHook(() => calls.push('second')),
         );
 
         const schema = new Schema<any, BaseMongoosePaginateModel<any>>(
@@ -181,7 +205,11 @@ describe('buildMongooseModel', () => {
         buildMongooseModel('builders', `Builders${modelIndex++}`, schema, { connection });
         const doc = new TestModel({ name: 'name' });
 
-        expect(beforeModelBuildCalls).toBe(1);
+        expect(calls).toEqual([
+            'first',
+            'second',
+        ]);
+
         expect(doc.toJSON()).toEqual({
             id: doc._id.toHexString(),
             label: 'virtual',
