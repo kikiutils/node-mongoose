@@ -28,12 +28,15 @@
     "./assertions": "./dist/assertions.js",
     "./builders": "./dist/builders.js",
     "./connection": "./dist/connection.js",
+    "./documents": "./dist/documents.js",
     "./options": "./dist/options.js",
     "./schema-builders": "./dist/schema-builders/index.js",
+    "./transaction": "./dist/transaction.js",
     "./types": {
       "types": "./dist/types/index.d.ts",
       "default": null
     },
+    "./errors/*": "./dist/errors/*.js",
     "./plugins/*": "./dist/plugins/*.js",
     "./types/*": {
       "types": "./dist/types/*.d.ts",
