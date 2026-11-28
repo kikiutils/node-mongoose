@@ -71,7 +71,6 @@
     "decimal.js": "^10.6.0",
     "es-toolkit": "^1.53.2",
     "mongoose": "^9.13.1",
-    "mongoose-aggregate-paginate-v2": "^1.1.5",
     "mongoose-paginate-v2": "^1.9.5",
     "ts-extras": "^3.0.0",
     "type-fest": "^6.0.3"

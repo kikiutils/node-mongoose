@@ -2,7 +2,6 @@
   "extends": "@kikiutils/tsconfigs/esnext/es2025.json",
   "compilerOptions": {
     "paths": {
-      "mongoose-aggregate-paginate-v2": ["./src/types/aggregate-paginate"],
       "mongoose-paginate-v2": ["./src/types/paginate"]
     },
     "noEmit": true

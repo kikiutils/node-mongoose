@@ -20,9 +20,6 @@ importers:
       mongoose:
         specifier: ^9.13.1
         version: 9.13.1
-      mongoose-aggregate-paginate-v2:
-        specifier: ^1.1.5
-        version: 1.1.5
       mongoose-paginate-v2:
         specifier: ^1.9.5
         version: 1.9.5(mongoose@9.13.1)
@@ -2175,10 +2172,6 @@ packages:
         optional: true
       socks:
         optional: true
-
-  mongoose-aggregate-paginate-v2@1.1.5:
-    resolution: {integrity: sha512-ZAw5GVz5hvQn/mRyVUbve/SXh0RUuCwRxs06o3J+nw55Y+0GMXtLSLGa/7hngXqARf3lMUawG3SpHiO6PcSRBw==}
-    engines: {node: '>=4.0.0'}
 
   mongoose-lean-getters@2.3.1:
     resolution: {integrity: sha512-aO3YLqOnAaZlQ09uV+wfRk2qdZ5jRpXYmSY+VJviBs8b+aY5bxt8mcuWgWoUIWwXAIej+hgu+dCkR2VmyUtPbg==}
@@ -5029,8 +5022,6 @@ snapshots:
       '@mongodb-js/saslprep': 1.6.3
       bson: 7.3.4
       mongodb-connection-string-url: 7.0.3
-
-  mongoose-aggregate-paginate-v2@1.1.5: {}
 
   mongoose-lean-getters@2.3.1:
     dependencies:
