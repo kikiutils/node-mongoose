@@ -1,5 +1,77 @@
 # Changelog
 
+## v10.0.0
+
+[compare changes](https://github.com/kikiutils/node-mongoose/compare/v9.0.5...v10.0.0)
+
+### 🚀 Enhancements
+
+- ⚠️  Allow multiple before-build hooks ([dac6b0d](https://github.com/kikiutils/node-mongoose/commit/dac6b0d))
+- Add duplicate-key, transaction and document id helpers ([da4a5da](https://github.com/kikiutils/node-mongoose/commit/da4a5da))
+- Add custom validators to schema builders ([dc916d9](https://github.com/kikiutils/node-mongoose/commit/dc916d9))
+- ⚠️  Add conditional document updates and infer data timestamps ([63da74a](https://github.com/kikiutils/node-mongoose/commit/63da74a))
+
+### 🩹 Fixes
+
+- Hint at empty cast updates in unacknowledged update errors ([807489d](https://github.com/kikiutils/node-mongoose/commit/807489d))
+- ⚠️  Normalize every subdocument and discriminator in toJSON output ([9d76eef](https://github.com/kikiutils/node-mongoose/commit/9d76eef))
+- Only skip true reverse mappings when reading enum objects ([cd194df](https://github.com/kikiutils/node-mongoose/commit/cd194df))
+
+### 💅 Refactors
+
+- ⚠️  Remove `mongoose-aggregate-paginate-v2` support ([06d68db](https://github.com/kikiutils/node-mongoose/commit/06d68db))
+- ⚠️  Require `MONGODB_URI` for the default connection ([f6c31a4](https://github.com/kikiutils/node-mongoose/commit/f6c31a4))
+- ⚠️  Scope assertion methods to built models and fix plugin edge cases ([4affee0](https://github.com/kikiutils/node-mongoose/commit/4affee0))
+- ⚠️  Rename normalize `recursive` option and trim docs ([b12b9c3](https://github.com/kikiutils/node-mongoose/commit/b12b9c3))
+- ⚠️  Rewrite schema builders as immutable chainable classes ([516a5ec](https://github.com/kikiutils/node-mongoose/commit/516a5ec))
+- **types:** Remove unused internal type helpers ([ad389b8](https://github.com/kikiutils/node-mongoose/commit/ad389b8))
+- Trim comments and avoid per-call copies in plugins ([37ebd40](https://github.com/kikiutils/node-mongoose/commit/37ebd40))
+
+### 📖 Documentation
+
+- Update README ([f926201](https://github.com/kikiutils/node-mongoose/commit/f926201))
+- Update README ([74ca8af](https://github.com/kikiutils/node-mongoose/commit/74ca8af))
+- Restructure README template ([225cd69](https://github.com/kikiutils/node-mongoose/commit/225cd69))
+- Fill in README and package description ([fde6031](https://github.com/kikiutils/node-mongoose/commit/fde6031))
+
+### 📦 Build
+
+- Require Node.js 24.15.0 and target ES2025 ([5563821](https://github.com/kikiutils/node-mongoose/commit/5563821))
+
+### 🏡 Chore
+
+- Enable eslint cache and concurrency in lint scripts ([4398cae](https://github.com/kikiutils/node-mongoose/commit/4398cae))
+- Upgrade deps ([f7cfbde](https://github.com/kikiutils/node-mongoose/commit/f7cfbde))
+- Require a clean working tree for release ([3a64221](https://github.com/kikiutils/node-mongoose/commit/3a64221))
+- Upgrade deps ([6443a7c](https://github.com/kikiutils/node-mongoose/commit/6443a7c))
+- Lint code ([6a8ebe2](https://github.com/kikiutils/node-mongoose/commit/6a8ebe2))
+- Exclude `@kikiutils/tsconfigs` from the minimum release age ([1c89d62](https://github.com/kikiutils/node-mongoose/commit/1c89d62))
+- Upgrade deps ([0a2554b](https://github.com/kikiutils/node-mongoose/commit/0a2554b))
+- Upgrade deps ([ad23b56](https://github.com/kikiutils/node-mongoose/commit/ad23b56))
+
+### ✅ Tests
+
+- Tighten assertions and cover more edge cases ([c3eea5c](https://github.com/kikiutils/node-mongoose/commit/c3eea5c))
+
+### 🤖 CI
+
+- Rewrite test and coverage workflow ([c74a01e](https://github.com/kikiutils/node-mongoose/commit/c74a01e))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  Allow multiple before-build hooks ([dac6b0d](https://github.com/kikiutils/node-mongoose/commit/dac6b0d))
+- ⚠️  Add conditional document updates and infer data timestamps ([63da74a](https://github.com/kikiutils/node-mongoose/commit/63da74a))
+- ⚠️  Normalize every subdocument and discriminator in toJSON output ([9d76eef](https://github.com/kikiutils/node-mongoose/commit/9d76eef))
+- ⚠️  Remove `mongoose-aggregate-paginate-v2` support ([06d68db](https://github.com/kikiutils/node-mongoose/commit/06d68db))
+- ⚠️  Require `MONGODB_URI` for the default connection ([f6c31a4](https://github.com/kikiutils/node-mongoose/commit/f6c31a4))
+- ⚠️  Scope assertion methods to built models and fix plugin edge cases ([4affee0](https://github.com/kikiutils/node-mongoose/commit/4affee0))
+- ⚠️  Rename normalize `recursive` option and trim docs ([b12b9c3](https://github.com/kikiutils/node-mongoose/commit/b12b9c3))
+- ⚠️  Rewrite schema builders as immutable chainable classes ([516a5ec](https://github.com/kikiutils/node-mongoose/commit/516a5ec))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v9.0.5
 
 [compare changes](https://github.com/kikiutils/node-mongoose/compare/v9.0.4...v9.0.5)
