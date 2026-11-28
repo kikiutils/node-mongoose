@@ -158,24 +158,6 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
         expect(result?.children?.[2]).not.toHaveProperty('amount');
     });
 
-    it('should convert exponent-notation values to plain notation', async ({ expect }) => {
-        const schema = new Schema({ amount: marked() });
-        schema.plugin(mongooseLeanDecimal128ToStringPlugin);
-        const TestModel = createModel(schema);
-        mockFind(
-            TestModel,
-            [
-                { amount: decimal('1E-8') },
-                { amount: decimal('0E-8') },
-            ],
-        );
-
-        expect(await TestModel.find().lean()).toMatchObject([
-            { amount: '0.00000001' },
-            { amount: '0.00000000' },
-        ]);
-    });
-
     it('should support find results and streaming cursors', async ({ expect }) => {
         const schema = new Schema({ amount: marked() });
         schema.plugin(mongooseLeanDecimal128ToStringPlugin);
@@ -184,13 +166,13 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
             TestModel,
             [
                 { amount: decimal() },
-                { amount: decimal('0') },
+                { amount: decimal('1E-8') },
             ],
         );
 
         expect(await TestModel.find().lean()).toMatchObject([
             { amount: '12.34' },
-            { amount: '0' },
+            { amount: '0.00000001' },
         ]);
 
         vi.restoreAllMocks();

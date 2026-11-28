@@ -41,6 +41,28 @@ describe('isMongooseDuplicateKeyError', () => {
             ),
             expected: true,
         },
+        {
+            error: Object.setPrototypeOf(
+                {
+                    code: 121,
+                    message: 'bulk write with a single duplicate key write error',
+                    writeErrors: { code: 11000 },
+                },
+                mongo.MongoBulkWriteError.prototype,
+            ),
+            expected: true,
+        },
+        {
+            error: Object.setPrototypeOf(
+                {
+                    code: 121,
+                    message: 'bulk write without duplicate keys',
+                    writeErrors: [{ code: 121 }],
+                },
+                mongo.MongoBulkWriteError.prototype,
+            ),
+            expected: false,
+        },
     ])(
         'should return $expected for $error.message',
         ({ error, expected }, { expect }) => {

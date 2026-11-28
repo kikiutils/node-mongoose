@@ -12,14 +12,17 @@ describe('getMongooseDocumentId', () => {
 
     it.for([
         {
+            expected: id,
             name: 'document',
             value: { _id: id },
         },
         {
+            expected: id,
             name: 'ObjectId',
             value: id,
         },
         {
+            expected: undefined,
             name: 'ObjectId from another bson copy',
             value: Object.assign(
                 Object.create(null),
@@ -31,9 +34,8 @@ describe('getMongooseDocumentId', () => {
         },
     ])(
         'should return the id of a $name',
-        ({ value }, { expect }) => {
-            const result = getMongooseDocumentId(value);
-            expect(result === value || result === id).toBe(true);
+        ({ expected, value }, { expect }) => {
+            expect(getMongooseDocumentId(value)).toBe(expected ?? value);
         },
     );
 

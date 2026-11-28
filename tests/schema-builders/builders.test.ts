@@ -250,6 +250,10 @@ describe('schema builders', () => {
             });
 
             expect(s.number().enum(MixedStatus).optional().enum).toEqual([3]);
+            expect(s.number().enum([1], 'not allowed').optional().enum).toEqual({
+                message: 'not allowed',
+                values: [1],
+            });
         });
     });
 
@@ -344,6 +348,18 @@ describe('schema builders', () => {
             {
                 expected: '1000',
                 value: '1E+3',
+            },
+            {
+                expected: '9007199254740993',
+                value: '9007199254740993',
+            },
+            {
+                expected: 'NaN',
+                value: 'NaN',
+            },
+            {
+                expected: '-Infinity',
+                value: '-Infinity',
             },
             {
                 expected: undefined,

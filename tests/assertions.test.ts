@@ -83,25 +83,46 @@ describe('assertMongooseUpdateSuccess', () => {
     });
 
     it.for([
-        0,
-        -1,
-        1.5,
-        Number.NaN,
-        Number.POSITIVE_INFINITY,
-    ])(
-        'should reject minModifiedCount=%s with RangeError before awaiting',
-        async (count, { expect }) => {
+        [
+            0,
+            RangeError,
+        ],
+        [
+            -1,
+            RangeError,
+        ],
+        [
+            1.5,
+            RangeError,
+        ],
+        [
+            Number.NaN,
+            RangeError,
+        ],
+        [
+            Number.POSITIVE_INFINITY,
+            RangeError,
+        ],
+        [
+            Number.MAX_SAFE_INTEGER + 1,
+            RangeError,
+        ],
+        [
+            '1',
+            TypeError,
+        ],
+        [
+            1n,
+            TypeError,
+        ],
+    ] as const)(
+        'should reject minModifiedCount=%s with %o before awaiting',
+        async ([count, ErrorClass], { expect }) => {
             const then = vi.fn();
-            await expect(assertMongooseUpdateSuccess({ then }, count)).rejects.toThrow(RangeError);
+            await expect(assertMongooseUpdateSuccess({ then }, count as number)).rejects.toThrow(ErrorClass);
             expect(then).not.toHaveBeenCalled();
         },
     );
-
-    it('should reject a non-number minModifiedCount with TypeError', async ({ expect }) => {
-        await expect(assertMongooseUpdateSuccess(Promise.resolve(updateResult()), '1' as any))
-            .rejects
-            .toThrow(TypeError);
-    });
 });
 
 describe('mongooseAssertionsPlugin', () => {
@@ -165,6 +186,10 @@ describe('mongooseAssertionsPlugin', () => {
             timestamps: undefined,
         },
         {
+            path: 'updatedAt',
+            timestamps: { createdAt: 'created' },
+        },
+        {
             path: 'modifiedAt',
             timestamps: { updatedAt: 'modifiedAt' },
         },
@@ -177,6 +202,7 @@ describe('mongooseAssertionsPlugin', () => {
             const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
 
             await expect(document.updateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBe(true);
+            await expect(document.assertUpdateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBeUndefined();
             expect(updateOne.mock.calls[0]?.[0]).toEqual({
                 _id: document._id,
                 [path]: new Date(updatedAt),
@@ -207,6 +233,15 @@ describe('mongooseAssertionsPlugin', () => {
                 .toThrow('requires the schema to have an updatedAt timestamp');
         },
     );
+
+    it('should reject unacknowledged conditional updates', async ({ expect }) => {
+        const TestModel = createModel();
+        vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult({ acknowledged: false }));
+
+        await expect(new TestModel({ name: 'a' }).updateIfUnmodified(new Date(), { $set: { name: 'b' } }))
+            .rejects
+            .toThrow('Update was not acknowledged');
+    });
 
     it('should reject conditional updates on documents loaded without _id', async ({ expect }) => {
         const TestModel = createModel();
