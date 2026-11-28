@@ -11,20 +11,9 @@ Provides Mongoose schema builders and utilities for connections, pagination, JSO
 
 - [✨ Release Notes](./CHANGELOG.md)
 
-## Features
-
-- ✨ Supports custom connections and reuses an automatically created default connection with configurable creation options.
-- 🔌 Registers `mongoose-aggregate-paginate-v2`, `mongoose-paginate-v2`, and update-result assertion plugins, with optional recursive JSON normalization.
-- 🛠 Provides chainable schema builders for `bigint`, `boolean`, `date`, `decimal128`, `double`, `int32`, `mixed`, `number`, `objectId`, `ref`, `string`, and `uuid`, with field options tailored to each schema type.
-- 🧮 Provides `Decimal128` rounding, fixed-decimal formatting, string getters, and inclusive range validation.
-- 🔄 Normalizes JSON output by default: adds `id`, removes `_id`, `__v`, and private fields, and serializes `Decimal128` values as strings.
-- 🔗 Defines ObjectId reference fields using model names, model constructors, or callbacks.
-- 🔧 Checks update acknowledgment and a minimum modified-document count through function, model, and document APIs.
-
 ## Requirements
 
-- **Mongoose** `>=9`
-- **Node.js** `>=22.12.0`
+- **Node.js**: see `engines` in [package.json](./package.json)
 
 ## Installation
 
