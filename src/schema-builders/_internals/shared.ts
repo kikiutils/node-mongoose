@@ -78,9 +78,9 @@ export interface SchemaBuilderMap<Props, Used extends string> {
 }
 
 export interface Validator<Value> {
-    message: string;
+    message?: string;
     type: string;
-    validator: (value: null | undefined | Value) => boolean;
+    validator: (value: null | undefined | Value) => boolean | Promise<boolean>;
 }
 
 export const defaultEnumMessage = 'Path `{PATH}` (`{VALUE}`) is not a valid enum value.';
@@ -93,9 +93,19 @@ export const defaultLimitMessages = {
  * Every call returns a new builder, so a partially configured builder can be reused. The final definition is
  * produced by `required()` or `optional()`.
  */
-export abstract class SchemaBuilder<Kind extends SchemaBuilderKind, Props, Used extends string, Value> {
+/**
+ * `Value` is what `default` accepts; `CastValue` is what Mongoose stores and passes to validators.
+ */
+export abstract class SchemaBuilder<
+    Kind extends SchemaBuilderKind,
+    Props,
+    Used extends string,
+    Value,
+    CastValue = Value,
+> {
     // Keeps the type parameters structurally significant so the `this` guards can tell builders apart.
     declare private readonly '~types': {
+        castValue: CastValue;
         kind: Kind;
         props: Props;
         used: Used;
@@ -111,20 +121,20 @@ export abstract class SchemaBuilder<Kind extends SchemaBuilderKind, Props, Used 
     }
 
     default<T extends ((this: any, doc: any) => null | undefined | Value) | null | Value>(
-        this: OptionGuard<Used, 'default'> & SchemaBuilder<Kind, Props, Used, Value>,
+        this: OptionGuard<Used, 'default'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
         value: T,
     ): NextSchemaBuilder<Kind, Props, Used, 'default', { default: T }> {
         return this.with('default', { default: value });
     }
 
     immutable(
-        this: OptionGuard<Used, 'immutable'> & SchemaBuilder<Kind, Props, Used, Value>,
+        this: OptionGuard<Used, 'immutable'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
     ): NextSchemaBuilder<Kind, Props, Used, 'immutable', { immutable: true }> {
         return this.with('immutable', { immutable: true });
     }
 
     index<T extends boolean | IndexDirection | IndexOptions = true>(
-        this: OptionGuard<Used, 'index'> & SchemaBuilder<Kind, Props, Used, Value>,
+        this: OptionGuard<Used, 'index'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
         value?: T,
     ): NextSchemaBuilder<Kind, Props, Used, 'index', { index: T }> {
         return this.with('index', { index: value ?? true });
@@ -138,7 +148,7 @@ export abstract class SchemaBuilder<Kind extends SchemaBuilderKind, Props, Used 
      * Marks the path for removal from `toJSON` output by the normalize plugin.
      */
     private(
-        this: OptionGuard<Used, 'private'> & SchemaBuilder<Kind, Props, Used, Value>,
+        this: OptionGuard<Used, 'private'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
     ): NextSchemaBuilder<Kind, Props, Used, 'private', { private: true }> {
         return this.with('private', { private: true });
     }
@@ -151,9 +161,28 @@ export abstract class SchemaBuilder<Kind extends SchemaBuilderKind, Props, Used 
     }
 
     unique(
-        this: OptionGuard<Used, 'unique'> & SchemaBuilder<Kind, Props, Used, Value>,
+        this: OptionGuard<Used, 'unique'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
     ): NextSchemaBuilder<Kind, Props, Used, 'unique', { unique: true }> {
         return this.with('unique', { unique: true });
+    }
+
+    /**
+     * Adds a custom validator alongside any the builder already adds. Mongoose skips validators for `undefined`
+     * values, but passes `null`.
+     */
+    validate(
+        this: OptionGuard<Used, 'validate'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
+        validator: (value: CastValue | null) => boolean | Promise<boolean>,
+        message?: string,
+    ): NextSchemaBuilder<Kind, Props, Used, 'validate', { validate: Array<Validator<unknown>> }> {
+        return this.withValidator(
+            'validate',
+            {
+                ...message === undefined ? {} : { message },
+                type: 'user defined',
+                validator,
+            },
+        );
     }
 
     protected with(option: string, patch: UnknownRecord): any {

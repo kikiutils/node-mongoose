@@ -17,7 +17,7 @@ type This<Props, Used extends string, Option extends string> =
 export class Decimal128SchemaBuilder<
     Props = { type: typeof Schema.Types.Decimal128 },
     Used extends string = never,
-> extends SchemaBuilder<'decimal128', Props, Used, number | string | Types.Decimal128> {
+> extends SchemaBuilder<'decimal128', Props, Used, number | string | Types.Decimal128, Types.Decimal128> {
     /**
      * Reads the value as a plain-notation string and marks the path for the lean Decimal128 plugin, which converts
      * lean results without invoking this getter.

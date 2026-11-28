@@ -145,6 +145,23 @@ describe('schema builders', () => {
         expect(() => indexed.unique()).toThrow('\'unique\' is already set');
     });
 
+    it('should add custom validators alongside built-in ones', async ({ expect }) => {
+        const isEven = (value: null | number) => value === null || value % 2 === 0;
+        const TestModel = createModel({ value: s.int32().min(0).validate(isEven, 'not even').optional() });
+
+        await expect(new TestModel({ value: 2 }).validate()).resolves.toBeUndefined();
+        await expect(new TestModel({ value: 3 }).validate()).rejects.toMatchObject({
+            errors: {
+                value: {
+                    kind: 'user defined',
+                    message: 'not even',
+                },
+            },
+        });
+
+        await expect(new TestModel({ value: -2 }).validate()).rejects.toMatchObject({ errors: { value: { kind: 'min' } } });
+    });
+
     describe('string', () => {
         it('should set text options and length limits with optional messages', ({ expect }) => {
             expect(s.string().trim().lowercase().minlength(2).maxlength(8, 'too long').optional()).toEqual({
@@ -435,6 +452,8 @@ describe('schema builders', () => {
                 s.int32().enum(['1']);
                 // @ts-expect-error Each common option can be set once.
                 s.boolean().unique().unique();
+                // @ts-expect-error Validators receive the cast value.
+                s.int32().validate((value: string) => value === '1');
             }
 
             expectTypeOf(checkRejectedInputs).toBeFunction();
