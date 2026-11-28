@@ -1,48 +1,44 @@
-<!-- TODO: Update -->
-
-# @kikiutils/mongoose
+# {{package}}
 
 [![npm version][npm-version-src]][npm-version-href]
 [![npm downloads][npm-downloads-src]][npm-downloads-href]
+[![Node.js][node-src]][node-href]
 [![codecov][codecov-src]][codecov-href]
 [![License][license-src]][license-href]
 
-Provides Mongoose schema builders and utilities for connections, pagination, JSON normalization, and update checks.
+{{One sentence: what the package provides and its main differentiator, plus any package-wide limit (e.g. "ESM only", "Node.js only").}}
 
 - [✨ Release Notes](./CHANGELOG.md)
 
-## Requirements
-
-- **Node.js**: see `engines` in [package.json](./package.json)
-
 ## Installation
 
-Using [pnpm](https://pnpm.io):
-
 ```bash
-pnpm add @kikiutils/mongoose mongoose
+pnpm add {{package}}
 ```
 
-You can also use `yarn`, `npm`, or `bun`.
+<!-- Drop this section if the package has no optional peer dependencies. -->
+## Optional Peer Dependencies
 
-## Usage
-
-<!-- TODO: Full doc. -->
-To be completed.
+| Package | Enables |
+| --- | --- |
+| `{{peer}}` | {{One line: what it adds}} |
 
 ## License
 
 [MIT License](./LICENSE)
 
 <!-- Badges -->
-[npm-version-href]: https://npmjs.com/package/@kikiutils/mongoose
-[npm-version-src]: https://img.shields.io/npm/v/@kikiutils/mongoose/latest.svg?colorA=18181b&colorB=28cf8d&style=flat
+[npm-version-href]: https://npmjs.com/package/{{package}}
+[npm-version-src]: https://img.shields.io/npm/v/{{package}}/latest.svg?colorA=18181b&colorB=28cf8d&style=flat
 
-[npm-downloads-href]: https://npmjs.com/package/@kikiutils/mongoose
-[npm-downloads-src]: https://img.shields.io/npm/dm/@kikiutils/mongoose.svg?colorA=18181b&colorB=28cf8d&style=flat
+[npm-downloads-href]: https://npmjs.com/package/{{package}}
+[npm-downloads-src]: https://img.shields.io/npm/dm/{{package}}.svg?colorA=18181b&colorB=28cf8d&style=flat
 
-[codecov-href]: https://codecov.io/gh/kikiutils/node-mongoose
-[codecov-src]: https://codecov.io/gh/kikiutils/node-mongoose/graph/badge.svg?token=DM89MM6FPK
+[node-href]: ./package.json
+[node-src]: https://img.shields.io/node/v/{{package}}?colorA=18181b&colorB=28cf8d&style=flat
 
-[license-href]: https://github.com/kikiutils/node-mongoose/blob/main/LICENSE
-[license-src]: https://img.shields.io/github/license/kikiutils/node-mongoose?colorA=18181b&colorB=28cf8d&style=flat
+[codecov-href]: https://codecov.io/gh/{{owner}}/{{repo}}
+[codecov-src]: https://codecov.io/gh/{{owner}}/{{repo}}/graph/badge.svg?token={{codecov_token}}
+
+[license-href]: https://github.com/{{owner}}/{{repo}}/blob/main/LICENSE
+[license-src]: https://img.shields.io/github/license/{{owner}}/{{repo}}?colorA=18181b&colorB=28cf8d&style=flat
