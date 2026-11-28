@@ -42,7 +42,6 @@
       "types": "./dist/types/*.d.ts",
       "default": null
     },
-    "./types/_internals": null,
     "./types/index": null,
     "./package.json": "./package.json"
   },
