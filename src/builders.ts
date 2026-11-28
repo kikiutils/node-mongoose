@@ -35,8 +35,8 @@ export function buildMongooseModel<
 ): Model {
     // Resolve first so a missing default connection fails before the schema is mutated.
     const connection = options?.connection ?? getDefaultMongooseConnection();
-    // Hooks run first so their `toJSON` and `timestamps` settings are seen by the plugins and defaults below, and once
-    // per schema because a rebuilt schema already has its `toJSON` options locked.
+    // Hook settings such as `toJSON` and `timestamps` must be in place before the plugins and defaults below read them,
+    // and a rebuilt schema has its `toJSON` options locked. Copied because a hook may remove itself while running.
     if (!builtSchemas.has(schema)) [...beforeModelBuildHooks].forEach((hook) => hook(schema));
     builtSchemas.add(schema);
     const leanDecimal128ToStringPluginOptions = options?.plugins?.leanDecimal128ToString;

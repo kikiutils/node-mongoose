@@ -24,8 +24,9 @@ export class Decimal128SchemaBuilder<
      *
      * @remarks
      * The definition's `type` is typed as `String` so inferred and declared document types use `string`, while the
-     * stored type stays Decimal128. Reads that skip getters still return Decimal128: aggregate results,
-     * `get(path, null, { getters: false })`, and `toObject()`/`toJSON()` without getters or the normalize plugin.
+     * stored type stays Decimal128. Reads that skip both the getter and the plugins still return Decimal128, such as
+     * `get(path, null, { getters: false })`, `toObject()` without getters, and `toJSON()` without getters or the
+     * normalize transform.
      */
     setToStringGetter(this: This<Props, Used, 'setToStringGetter'>): Decimal128SchemaBuilder<
       & Omit<Props, 'type'>

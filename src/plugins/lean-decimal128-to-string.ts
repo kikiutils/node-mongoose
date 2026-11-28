@@ -45,20 +45,20 @@ function convertDocument(schema: Schema, value: unknown) {
     );
 
     for (const [pathSegments, schemaType] of getConversionPaths(discriminatorSchema ?? schema)) {
-        convertPath(value, pathSegments, schemaType);
+        convertPath(value, pathSegments, 0, schemaType);
     }
 }
 
-function convertPath(value: unknown, pathSegments: string[], schemaType: SchemaType) {
+function convertPath(value: unknown, pathSegments: string[], index: number, schemaType: SchemaType) {
     if (Array.isArray(value)) {
-        value.forEach((item) => convertPath(item, pathSegments, schemaType));
+        value.forEach((item) => convertPath(item, pathSegments, index, schemaType));
         return;
     }
 
     if (!isNonNullObject(value)) return;
-    const [key, ...remainingPathSegments] = pathSegments;
+    const key = pathSegments[index];
     if (key === undefined || !objectHasOwn(value, key)) return;
-    if (remainingPathSegments.length) convertPath(value[key], remainingPathSegments, schemaType);
+    if (index < pathSegments.length - 1) convertPath(value[key], pathSegments, index + 1, schemaType);
     else value[key] = convertValue(value[key], schemaType);
 }
 
@@ -117,12 +117,9 @@ function getConversionPaths(schema: Schema) {
 }
 
 /**
- * Converts paths marked by `s.decimal128().setToStringGetter()` on lean queries.
- *
- * @remarks
- * Aggregate results are intentionally not transformed, and neither are queries using
- * `lean({ decimal128ToString: false })`, although the inferred types of such paths still say `string`. Convertible
- * paths are collected per schema on its first converted query; paths added later are ignored.
+ * Converts paths marked by `s.decimal128().setToStringGetter()` on lean queries, except with
+ * `lean({ decimal128ToString: false })` and in aggregate results.
+ * Convertible paths are collected per schema on its first converted query; paths added later are ignored.
  */
 export function mongooseLeanDecimal128ToStringPlugin(
     schema: Schema,
@@ -147,7 +144,7 @@ export function mongooseLeanDecimal128ToStringPlugin(
         return result;
     }
 
-    // Find cursors do not run post('find'); match Mongoose's query/cursor transform surfaces.
+    // `Query#transform` also applies to cursors, which do not run post('find') hooks.
     schema.pre(
         'find',
         function (this: Query<unknown, unknown>) {

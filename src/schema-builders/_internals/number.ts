@@ -26,9 +26,6 @@ export class NumberSchemaBuilder<
     Props = { type: NumberConstructor },
     Used extends string = never,
 > extends SchemaBuilder<'number', Props, Used, number> {
-    /**
-     * Accepts an array or a TypeScript enum object, whose numeric values are used.
-     */
     enum<const T extends EnumInput<number>, Message extends string | undefined = undefined>(
         this: This<Props, Used, 'enum'>,
         values: T,

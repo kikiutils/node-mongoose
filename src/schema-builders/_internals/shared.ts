@@ -23,7 +23,10 @@ import type { ObjectIdSchemaBuilder } from './object-id';
 import type { RefSchemaBuilder } from './ref';
 import type { StringSchemaBuilder } from './string';
 
-// Native String and Number enums and the emulated ones all accept `null`, so it is not an enum value.
+/**
+ * A TypeScript enum object contributes only its values of the builder's type. `null` is not an enum value because
+ * the native String and Number enums and the emulated ones all accept it.
+ */
 export type EnumInput<Value> = EnumObject | readonly Value[];
 export type EnumObject = Readonly<Record<string, number | string>>;
 export type EnumValue<T, Value> = T extends readonly unknown[] ? T[number] : Extract<ValueOf<T>, Value>;
@@ -90,11 +93,8 @@ export const defaultLimitMessages = {
 };
 
 /**
- * Every call returns a new builder, so a partially configured builder can be reused. The final definition is
- * produced by `required()` or `optional()`.
- */
-/**
- * `Value` is what `default` accepts; `CastValue` is what Mongoose stores and passes to validators.
+ * Every call returns a new builder, so a partially configured builder can be reused. `Value` is what `default`
+ * accepts; `CastValue` is what Mongoose stores and passes to validators.
  */
 export abstract class SchemaBuilder<
     Kind extends SchemaBuilderKind,
@@ -266,9 +266,6 @@ export function createLimitValidator<Value>(
     };
 }
 
-/**
- * @throws {RangeError} If no values remain, e.g. when a string-only enum is passed to a numeric builder.
- */
 export function getEnumValues<Value extends number | string>(
     input: EnumInput<Value>,
     valueType: 'number' | 'string',

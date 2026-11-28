@@ -57,10 +57,13 @@ function decimal128ToString(value: unknown, schemaType: SchemaType): unknown {
     if (Array.isArray(value)) return value.map((item) => decimal128ToString(item, embeddedSchemaType));
     if (schemaType.instance !== 'Map') return value;
     if (value instanceof Map) {
-        return new Map([...value].map(([key, item]) => [
-            key,
-            decimal128ToString(item, embeddedSchemaType),
-        ]));
+        return new Map(Array.from(
+            value,
+            ([key, item]) => [
+                key,
+                decimal128ToString(item, embeddedSchemaType),
+            ],
+        ));
     }
 
     if (isNonNullObject(value)) {

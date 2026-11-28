@@ -34,9 +34,6 @@ export class Int32SchemaBuilder<
     Props = { type: typeof Schema.Types.Int32 },
     Used extends string = never,
 > extends SchemaBuilder<'int32', Props, Used, number> {
-    /**
-     * Accepts an array or a TypeScript enum object, whose numeric values are used.
-     */
     enum(this: This<Props, Used, 'enum'>, values: EnumInput<number>, message?: string): Next<Props, Used, 'enum'> {
         return this.withValidator('enum', createEnumValidator(getEnumValues(values, 'number'), message));
     }

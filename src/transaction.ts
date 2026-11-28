@@ -6,14 +6,9 @@ import type {
 import { getDefaultMongooseConnection } from './connection';
 
 export interface WithMongooseTransactionOptions {
-    /**
-     * Defaults to the default connection.
-     */
     connection?: Connection;
-
     /**
-     * When given, `fn` runs with this session instead of in a new transaction, so callers inside a transaction
-     * join it.
+     * A non-null session runs `fn` with it instead of in a new transaction, so callers inside a transaction join it.
      */
     session?: ClientSession | null;
 }

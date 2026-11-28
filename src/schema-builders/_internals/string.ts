@@ -26,9 +26,6 @@ export class StringSchemaBuilder<
     Props = { type: StringConstructor },
     Used extends string = never,
 > extends SchemaBuilder<'string', Props, Used, string> {
-    /**
-     * Accepts an array or a TypeScript enum object, whose string values are used.
-     */
     enum<const T extends EnumInput<string>, Message extends string | undefined = undefined>(
         this: This<Props, Used, 'enum'>,
         values: T,
@@ -61,7 +58,7 @@ export class StringSchemaBuilder<
     }
 
     /**
-     * Sets `minlength` and `maxlength` to the same value, in UTF-16 code units.
+     * Mongoose measures lengths in UTF-16 code units.
      */
     length<T extends number, Message extends string | undefined = undefined>(
         this: This<Props, Used, 'length'>,
