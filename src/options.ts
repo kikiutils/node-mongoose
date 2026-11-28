@@ -11,8 +11,8 @@ import type { BaseMongoosePaginateModel } from './types';
 
 export interface CustomMongooseOptions {
     /**
-     * Runs on every schema passed to `buildMongooseModel`, after the built-in plugins and timestamps are applied
-     * and before the model is compiled.
+     * Runs on every schema passed to `buildMongooseModel`, before the package plugins and the `timestamps` default
+     * are applied.
      */
     beforeModelBuild?: <
         DocType,

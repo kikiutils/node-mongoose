@@ -17,6 +17,7 @@ import {
 
 import { buildMongooseModel } from '../src/builders';
 import type { BuildMongooseModelOptions } from '../src/builders';
+import { setCustomMongooseOptions } from '../src/options';
 import { decimal128SchemaBuilder } from '../src/schema-builders/decimal128';
 import type { BaseMongoosePaginateModel } from '../src/types';
 
@@ -50,6 +51,7 @@ function build(
 
 describe('buildMongooseModel', () => {
     afterEach(() => {
+        setCustomMongooseOptions('beforeModelBuild', undefined);
         vi.restoreAllMocks();
         deleteModel(/^Builders/);
     });
@@ -66,10 +68,6 @@ describe('buildMongooseModel', () => {
         {
             expected: 'raw',
             normalize: false,
-        },
-        {
-            expected: '_id',
-            normalize: { idKey: '_id' as const },
         },
     ])(
         'should apply normalize=$normalize to JSON output',
@@ -158,5 +156,36 @@ describe('buildMongooseModel', () => {
         await TestModel.updateOne({}, { $set: { name: 'name' } });
 
         expect(currentTime).toHaveBeenCalledOnce();
+    });
+
+    it('should apply beforeModelBuild toJSON options once per schema and still normalize', ({ expect }) => {
+        let beforeModelBuildCalls = 0;
+        setCustomMongooseOptions(
+            'beforeModelBuild',
+            (schema) => {
+                beforeModelBuildCalls++;
+                schema.set('toJSON', { virtuals: true });
+            },
+        );
+
+        const schema = new Schema<any, BaseMongoosePaginateModel<any>>(
+            { name: String },
+            {
+                autoCreate: false,
+                autoIndex: false,
+            },
+        );
+
+        schema.virtual('label').get(() => 'virtual');
+        const TestModel = buildMongooseModel('builders', `Builders${modelIndex++}`, schema, { connection });
+        buildMongooseModel('builders', `Builders${modelIndex++}`, schema, { connection });
+        const doc = new TestModel({ name: 'name' });
+
+        expect(beforeModelBuildCalls).toBe(1);
+        expect(doc.toJSON()).toEqual({
+            id: doc._id.toHexString(),
+            label: 'virtual',
+            name: 'name',
+        });
     });
 });

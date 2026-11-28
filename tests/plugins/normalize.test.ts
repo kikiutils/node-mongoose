@@ -4,7 +4,11 @@ import {
     Schema,
     Types,
 } from 'mongoose';
-import type { ToObjectOptions } from 'mongoose';
+import type {
+    Document,
+    SchemaOptions,
+    ToObjectOptions,
+} from 'mongoose';
 import {
     afterEach,
     describe,
@@ -124,100 +128,144 @@ describe('mongooseNormalizePlugin', () => {
         },
     );
 
-    it.for([
-        undefined,
-        true,
-        false,
-    ])(
-        'should support applyToChildSchemas=%s',
-        (applyToChildSchemas, { expect }) => {
-            const leaf = new Schema({
-                amount: Schema.Types.Decimal128,
-                secret: {
-                    private: true,
-                    type: String,
-                },
-            });
+    it('should normalize subdocuments nested in objects, arrays, maps and arrays of arrays', ({ expect }) => {
+        const leaf = new Schema({
+            amount: Schema.Types.Decimal128,
+            secret: {
+                private: true,
+                type: String,
+            },
+        });
 
-            const child = new Schema({ leaf });
-            const schema = new Schema({
-                child,
-                children: [child],
-                dictionary: {
-                    of: child,
-                    type: Map,
-                },
-            });
+        const child = new Schema({ leaf });
+        const schema = new Schema({
+            child,
+            children: [child],
+            dictionary: {
+                of: child,
+                type: Map,
+            },
+            matrix: [[leaf]],
+        });
 
-            schema.plugin(
-                mongooseNormalizePlugin,
-                {
-                    applyToChildSchemas,
-                    idKey: '_id',
-                },
-            );
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeChildSchemas', schema);
+        const leafValue = {
+            amount: '1.23',
+            secret: 'hidden',
+        };
 
-            const TestModel = model(`NormalizeChildSchemas${applyToChildSchemas}`, schema);
-            const value = {
-                leaf: {
-                    amount: '1.23',
-                    secret: 'hidden',
-                },
-            };
+        const doc = new TestModel({
+            child: { leaf: leafValue },
+            children: [{ leaf: leafValue }],
+            dictionary: { first: { leaf: leafValue } },
+            matrix: [[leafValue]],
+        });
 
-            const result = new TestModel({
-                child: value,
-                children: [value],
-                dictionary: { first: value },
-            }).toJSON<Record<string, any>>();
+        const result = doc.toJSON<Record<string, any>>();
+        const leaves = [
+            result.child?.leaf,
+            result.children?.[0]?.leaf,
+            result.dictionary?.first?.leaf,
+            result.matrix?.[0]?.[0],
+            (doc.matrix?.[0]?.[0] as unknown as Document | undefined)?.toJSON(),
+        ];
 
-            const children = [
-                result.child,
-                result.children?.[0],
-                result.dictionary?.first,
-            ];
+        for (const entry of leaves) {
+            expect(entry).not.toHaveProperty('secret');
+            expect(entry?.amount).toBe('1.23');
+            expect(typeof entry?.id).toBe('string');
+            expect(entry).not.toHaveProperty('_id');
+        }
+    });
 
-            for (const entry of children) {
-                if (applyToChildSchemas === false) {
-                    expect(entry?.leaf?.secret).toBe('hidden');
-                    expect(entry?.leaf?.amount).toBeInstanceOf(Types.Decimal128);
-                    expect(entry?.leaf?._id).toBeInstanceOf(Types.ObjectId);
-                } else {
-                    expect(entry?.leaf).not.toHaveProperty('secret');
-                    expect(entry?.leaf?.amount).toBe('1.23');
-                    expect(typeof entry?.leaf?._id).toBe('string');
-                    expect(entry?.leaf).not.toHaveProperty('id');
-                }
-            }
-        },
-    );
+    it('should normalize inline subdocuments', ({ expect }) => {
+        const leaf = {
+            amount: Schema.Types.Decimal128,
+            secret: {
+                private: true,
+                type: String,
+            },
+        };
 
-    it('should not rewrap shared child schemas or overwrite their first options', ({ expect }) => {
+        const schema = new Schema({
+            items: [leaf],
+            single: { type: leaf },
+        });
+
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeInlineSubdocuments', schema);
+        const value = {
+            amount: '1.5',
+            secret: 'hidden',
+        };
+
+        const result = new TestModel({
+            items: [value],
+            single: value,
+        }).toJSON<Record<string, any>>();
+
+        for (const entry of [
+            result.items?.[0],
+            result.single,
+        ]) {
+            expect(entry).toMatchObject({ amount: '1.5' });
+            expect(typeof entry?.id).toBe('string');
+            expect(entry).not.toHaveProperty('secret');
+        }
+    });
+
+    it('should not rewrap shared child schemas', ({ expect }) => {
         const originalTransform = vi.fn((_doc, ret) => ret);
         const child = new Schema({}, { toJSON: { transform: originalTransform } });
-        child.plugin(mongooseNormalizePlugin, { idKey: '_id' });
-        const transform = child.get('toJSON')?.transform;
+        child.plugin(mongooseNormalizePlugin);
         const schema = new Schema({
             left: child,
             right: child,
         });
 
         schema.plugin(mongooseNormalizePlugin);
-        const rootTransform = schema.get('toJSON')?.transform;
-        schema.plugin(mongooseNormalizePlugin, { idKey: '_id' });
-        expect(schema.get('toJSON')?.transform).toBe(rootTransform);
-        expect(child.get('toJSON')?.transform).toBe(transform);
+        schema.plugin(mongooseNormalizePlugin);
         const TestModel = model('NormalizeSharedChildren', schema);
         const result = new TestModel({
             left: {},
             right: {},
         }).toJSON<Record<string, any>>();
 
-        expect(typeof result.left?._id).toBe('string');
-        expect(typeof result.right?._id).toBe('string');
-        expect(result.left).not.toHaveProperty('id');
-        expect(result.right).not.toHaveProperty('id');
+        expect(typeof result.left?.id).toBe('string');
+        expect(typeof result.right?.id).toBe('string');
         expect(originalTransform).toHaveBeenCalledTimes(2);
+    });
+
+    it('should reject toJSON option changes after registration', ({ expect }) => {
+        const schema = new Schema({ name: String });
+        schema.plugin(mongooseNormalizePlugin);
+
+        expect(() => schema.set('toJSON', { virtuals: true })).toThrow('toJSON options cannot be changed');
+        expect(() => schema.set('toObject', { virtuals: true })).not.toThrow();
+    });
+
+    it('should resolve the schema even when a data field is named schema', ({ expect }) => {
+        const schema = new Schema(
+            {
+                schema: String,
+                secret: {
+                    private: true,
+                    type: String,
+                },
+            },
+            { suppressReservedKeysWarning: true },
+        );
+
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeSchemaField', schema);
+        const result = new TestModel({
+            schema: 'value',
+            secret: 'hidden',
+        }).toJSON();
+
+        expect(result).toMatchObject({ schema: 'value' });
+        expect(result).not.toHaveProperty('secret');
     });
 
     it('should convert Decimal128 values inside arrays and maps', ({ expect }) => {
@@ -285,17 +333,6 @@ describe('mongooseNormalizePlugin', () => {
         expect(doc.toJSON({ getters: true }).rate).toBe('0.5');
     });
 
-    it('should keep ObjectId identifiers when toHexIdIfObjectId is false', ({ expect }) => {
-        const schema = new Schema({ child: new Schema({ name: String }) });
-        schema.plugin(mongooseNormalizePlugin, { toHexIdIfObjectId: false });
-        const TestModel = model('NormalizeRawObjectId', schema);
-        const doc = new TestModel({ child: { name: 'name' } });
-        const result = doc.toJSON<Record<string, any>>();
-
-        expect(result.id).toBeInstanceOf(Types.ObjectId);
-        expect(result.child.id).toBeInstanceOf(Types.ObjectId);
-    });
-
     it('should remove a custom dotted version key', ({ expect }) => {
         const schema = new Schema({ name: String }, { versionKey: 'meta.version' });
         schema.plugin(mongooseNormalizePlugin);
@@ -310,5 +347,273 @@ describe('mongooseNormalizePlugin', () => {
             meta: {},
             name: 'name',
         });
+    });
+
+    describe('discriminators', () => {
+        const decimal = () => Types.Decimal128.fromString('1.5');
+        const leafSchema = (options?: SchemaOptions) => new Schema(
+            {
+                amount: Schema.Types.Decimal128,
+                secret: {
+                    private: true,
+                    type: String,
+                },
+            },
+            options,
+        );
+
+        const leafValue = () => ({
+            amount: decimal(),
+            secret: 'hidden',
+        });
+
+        const expectNormalizedLeaf = (expect: any, value: any) => {
+            expect(value).toMatchObject({ amount: '1.5' });
+            expect(typeof value.id).toBe('string');
+            expect(value).not.toHaveProperty('_id');
+            expect(value).not.toHaveProperty('secret');
+        };
+
+        it.for([
+            {
+                deferred: false,
+                toJSON: undefined,
+            },
+            {
+                deferred: false,
+                toJSON: { virtuals: true },
+            },
+            {
+                deferred: true,
+                toJSON: { virtuals: true },
+            },
+        ])(
+            'should normalize child-only paths and subdocuments of discriminators (deferred=$deferred, toJSON=$toJSON)',
+            ({ deferred, toJSON }, { expect }) => {
+                const name = `NormalizeDiscriminatorChild${deferred}${!!toJSON}`;
+                const childSchema = new Schema(
+                    {
+                        amount: Schema.Types.Decimal128,
+                        dictionary: {
+                            of: leafSchema(),
+                            type: Map,
+                        },
+                        items: [leafSchema()],
+                        secret: {
+                            private: true,
+                            type: String,
+                        },
+                        single: leafSchema(),
+                    },
+                    { toJSON },
+                );
+
+                const schema = new Schema({ name: String });
+                schema.plugin(mongooseNormalizePlugin);
+                if (deferred) schema.discriminator(name, childSchema);
+                const BaseModel = model(`NormalizeDiscriminatorBase${deferred}${!!toJSON}`, schema);
+                const ChildModel = deferred
+                    ? BaseModel.discriminators![name] as typeof BaseModel
+                    : BaseModel.discriminator(name, childSchema);
+
+                const result = new ChildModel({
+                    ...leafValue(),
+                    dictionary: { first: leafValue() },
+                    items: [leafValue()],
+                    single: leafValue(),
+                }).toJSON<Record<string, any>>();
+
+                expectNormalizedLeaf(expect, result);
+                expectNormalizedLeaf(expect, result.dictionary.first);
+                expectNormalizedLeaf(expect, result.items[0]);
+                expectNormalizedLeaf(expect, result.single);
+            },
+        );
+
+        it.for([
+            {
+                order: 'after',
+                toJSON: undefined,
+            },
+            {
+                order: 'after',
+                toJSON: { virtuals: true },
+            },
+            {
+                order: 'before',
+                toJSON: undefined,
+            },
+            {
+                order: 'before',
+                toJSON: { virtuals: true },
+            },
+        ])(
+            'should normalize embedded discriminators defined $order registration (toJSON=$toJSON)',
+            ({ order, toJSON }, { expect }) => {
+                const event = new Schema({ kind: String }, { discriminatorKey: 'kind' });
+                const schema = new Schema({
+                    events: [event],
+                    single: event,
+                });
+
+                const addDiscriminators = () => {
+                    schema.path<Schema.Types.DocumentArray>('events').discriminator('paid', leafSchema({ toJSON }));
+                    schema.path<Schema.Types.Subdocument>('single').discriminator('paid', leafSchema({ toJSON }));
+                };
+
+                if (order === 'before') addDiscriminators();
+                schema.plugin(mongooseNormalizePlugin);
+                if (order === 'after') addDiscriminators();
+                const TestModel = model(`NormalizeEmbeddedDiscriminator${order}${!!toJSON}`, schema);
+                const result = new TestModel({
+                    events: [
+                        {
+                            kind: 'paid',
+                            ...leafValue(),
+                        },
+                    ],
+                    single: {
+                        kind: 'paid',
+                        ...leafValue(),
+                    },
+                }).toJSON<Record<string, any>>();
+
+                expectNormalizedLeaf(expect, result.events[0]);
+                expectNormalizedLeaf(expect, result.single);
+            },
+        );
+
+        it.for([
+            'deferred',
+            'embedded',
+            'runtime',
+        ])(
+            'should keep inherited toJSON options for %s discriminators without their own',
+            (kind, { expect }) => {
+                const toJSON = {
+                    transform: (_doc: unknown, ret: Record<string, any>) => ({
+                        ...ret,
+                        transformed: true,
+                    }),
+                    virtuals: true,
+                };
+
+                const withVirtual = (schema: Schema) => {
+                    schema.virtual('label').get(() => 'virtual');
+                    return schema;
+                };
+
+                const name = `NormalizeInherited${kind}`;
+                if (kind === 'embedded') {
+                    const event = withVirtual(new Schema(
+                        { kind: String },
+                        {
+                            discriminatorKey: 'kind',
+                            toJSON,
+                        },
+                    ));
+
+                    const schema = new Schema({ events: [event] });
+                    schema.plugin(mongooseNormalizePlugin);
+                    schema.path<Schema.Types.DocumentArray>('events').discriminator('paid', leafSchema());
+                    const result = new (model(name, schema))({
+                        events: [
+                            {
+                                kind: 'paid',
+                                ...leafValue(),
+                            },
+                        ],
+                    }).toJSON<Record<string, any>>();
+
+                    expectNormalizedLeaf(expect, result.events[0]);
+                    expect(result.events[0]).toMatchObject({
+                        label: 'virtual',
+                        transformed: true,
+                    });
+
+                    return;
+                }
+
+                const schema = withVirtual(new Schema({ name: String }, { toJSON }));
+                schema.plugin(mongooseNormalizePlugin);
+                if (kind === 'deferred') schema.discriminator(`${name}Child`, leafSchema());
+                const BaseModel = model(name, schema);
+                const ChildModel = kind === 'deferred'
+                    ? BaseModel.discriminators![`${name}Child`] as typeof BaseModel
+                    : BaseModel.discriminator(`${name}Child`, leafSchema());
+
+                const result = new ChildModel(leafValue()).toJSON<Record<string, any>>();
+                expectNormalizedLeaf(expect, result);
+                expect(result).toMatchObject({
+                    label: 'virtual',
+                    transformed: true,
+                });
+            },
+        );
+
+        it('should keep inline subdocuments of the base normalized after adding a discriminator with its own toJSON', ({ expect }) => {
+            const leaf = {
+                amount: Schema.Types.Decimal128,
+                secret: {
+                    private: true,
+                    type: String,
+                },
+            };
+
+            const schema = new Schema({
+                items: [leaf],
+                single: { type: leaf },
+            });
+
+            schema.plugin(mongooseNormalizePlugin);
+            const BaseModel = model('NormalizeSharedInlineBase', schema);
+            const ChildModel = BaseModel.discriminator(
+                'NormalizeSharedInlineChild',
+                new Schema({ extra: String }, { toJSON: { virtuals: true } }),
+            );
+
+            for (const TestModel of [
+                BaseModel,
+                ChildModel,
+            ]) {
+                const result = new TestModel({
+                    items: [leafValue()],
+                    single: leafValue(),
+                }).toJSON<Record<string, any>>();
+
+                expectNormalizedLeaf(expect, result.items[0]);
+                expectNormalizedLeaf(expect, result.single);
+            }
+        });
+
+        it('should lock toJSON options on the schema a discriminator model uses', ({ expect }) => {
+            const schema = new Schema({ name: String });
+            schema.plugin(mongooseNormalizePlugin);
+            const ChildModel = model('NormalizeLockedBase', schema).discriminator('NormalizeLockedChild', leafSchema());
+
+            expect(() => ChildModel.schema.set('toJSON', { virtuals: true })).toThrow('toJSON options cannot be changed');
+        });
+    });
+
+    it('should normalize map subdocuments left hydrated by flattenMaps: false', ({ expect }) => {
+        const schema = new Schema({
+            dictionary: {
+                of: new Schema({
+                    secret: {
+                        private: true,
+                        type: String,
+                    },
+                }),
+                type: Map,
+            },
+        });
+
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeUnflattenedMap', schema);
+        const result = new TestModel({ dictionary: { first: { secret: 'hidden' } } }).toJSON({ flattenMaps: false });
+        const serialized = JSON.parse(JSON.stringify(result.dictionary?.get('first')));
+
+        expect(serialized).not.toHaveProperty('secret');
+        expect(typeof serialized.id).toBe('string');
     });
 });

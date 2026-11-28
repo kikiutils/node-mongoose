@@ -10,14 +10,15 @@ import { mongooseAssertionsPlugin } from './plugins/assertions';
 import { mongooseLeanDecimal128ToStringPlugin } from './plugins/lean-decimal128-to-string';
 import type { MongooseLeanDecimal128ToStringPluginOptions } from './plugins/lean-decimal128-to-string';
 import { mongooseNormalizePlugin } from './plugins/normalize';
-import type { MongooseNormalizePluginOptions } from './plugins/normalize';
 import type { BaseMongoosePaginateModel } from './types';
+
+const builtSchemas = new WeakSet<object>();
 
 export interface BuildMongooseModelOptions {
     connection?: Connection;
     plugins?: {
         leanDecimal128ToString?: boolean | MongooseLeanDecimal128ToStringPluginOptions;
-        normalize?: boolean | MongooseNormalizePluginOptions;
+        normalize?: boolean;
     };
 }
 
@@ -34,6 +35,10 @@ export function buildMongooseModel<
 ): Model {
     // Resolve first so a missing default connection fails before the schema is mutated.
     const connection = options?.connection ?? getDefaultMongooseConnection();
+    // Runs first so its `toJSON` and `timestamps` settings are seen by the plugins and defaults below, and once per
+    // schema because a rebuilt schema already has its `toJSON` options locked.
+    if (!builtSchemas.has(schema)) customMongooseOptions.beforeModelBuild?.(schema);
+    builtSchemas.add(schema);
     const leanDecimal128ToStringPluginOptions = options?.plugins?.leanDecimal128ToString;
     if (leanDecimal128ToStringPluginOptions !== false) {
         schema.plugin(
@@ -42,15 +47,11 @@ export function buildMongooseModel<
         );
     }
 
-    const normalizePluginOptions = options?.plugins?.normalize;
-    if (normalizePluginOptions !== false) {
-        schema.plugin(mongooseNormalizePlugin, normalizePluginOptions === true ? undefined : normalizePluginOptions);
-    }
-
     schema.plugin(mongooseAssertionsPlugin);
     schema.plugin(mongoosePaginate);
     // Schema#set('timestamps') registers the timestamp hooks again, so only fill in the default.
     if (schema.get('timestamps') === undefined) schema.set('timestamps', true);
-    customMongooseOptions.beforeModelBuild?.(schema);
+    // Registered last because it locks the schema's `toJSON` options.
+    if (options?.plugins?.normalize !== false) schema.plugin(mongooseNormalizePlugin);
     return connection.model<DocType, Model, QueryHelpers>(name, schema, collection);
 }

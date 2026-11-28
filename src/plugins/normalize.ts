@@ -3,23 +3,34 @@ import {
     set as setProp,
     unset as unsetProp,
 } from 'es-toolkit/compat';
-import { Types } from 'mongoose';
-import type {
+import {
+    Model,
     Schema,
+    Types,
+} from 'mongoose';
+import type {
+    Document,
     SchemaType,
 } from 'mongoose';
 import {
     objectEntries,
     objectFromEntries,
+    objectValues,
 } from 'ts-extras';
 
-export interface MongooseNormalizePluginOptions {
-    applyToChildSchemas?: boolean;
-    idKey?: '_id' | 'id';
-    toHexIdIfObjectId?: boolean;
+type DiscriminatorFunction = (name: unknown, schema: unknown, ...args: unknown[]) => unknown;
+type DiscriminatorMap = Record<string, { schema: Schema }>;
+
+interface NormalizedPaths {
+    decimal128Paths: Array<[path: string, schemaType: SchemaType]>;
+    privatePaths: string[];
 }
 
+const normalizedPathsCache = new WeakMap<Schema, NormalizedPaths>();
+const normalizeTransforms = new WeakSet<object>();
 const registeredSchemas = new WeakSet<Schema>();
+
+const isNonNullObject = (value: unknown): value is Record<string, any> => value !== null && typeof value === 'object';
 
 function containsDecimal128(schemaType: SchemaType): boolean {
     if (schemaType.instance === 'Decimal128') return true;
@@ -31,10 +42,9 @@ function containsDecimal128(schemaType: SchemaType): boolean {
 function decimal128ToString(value: unknown, schemaType: SchemaType): unknown {
     if (schemaType.instance === 'Decimal128') {
         // `flattenDecimals` serializes to `{ $numberDecimal }`; getters may return plain values.
-        if (value !== null && typeof value === 'object') {
-            const decimal = value as { $numberDecimal?: unknown; _bsontype?: unknown };
-            if (decimal._bsontype === 'Decimal128') return (value as Types.Decimal128).toString();
-            return typeof decimal.$numberDecimal === 'string' ? decimal.$numberDecimal : value;
+        if (isNonNullObject(value)) {
+            if (value._bsontype === 'Decimal128') return (value as Types.Decimal128).toString();
+            return typeof value.$numberDecimal === 'string' ? value.$numberDecimal : value;
         }
 
         return typeof value === 'bigint' || typeof value === 'number' ? String(value) : value;
@@ -51,7 +61,7 @@ function decimal128ToString(value: unknown, schemaType: SchemaType): unknown {
         ]));
     }
 
-    if (value !== null && typeof value === 'object') {
+    if (isNonNullObject(value)) {
         return objectFromEntries(
             objectEntries(value).map(([key, item]) => [
                 key,
@@ -63,61 +73,118 @@ function decimal128ToString(value: unknown, schemaType: SchemaType): unknown {
     return value;
 }
 
-/**
- * Paths are collected at registration, so register after the schema's paths are defined.
- */
-export function mongooseNormalizePlugin(
-    schema: Schema,
-    pluginOptions?: MongooseNormalizePluginOptions,
-) {
-    if (registeredSchemas.has(schema)) return;
-    registeredSchemas.add(schema);
+function getNormalizedPaths(schema: Schema) {
+    let normalizedPaths = normalizedPathsCache.get(schema);
+    if (normalizedPaths) return normalizedPaths;
+    normalizedPaths = {
+        decimal128Paths: [],
+        privatePaths: [],
+    };
 
-    const decimal128Paths: Array<[path: string, schemaType: SchemaType]> = [];
-    const privatePaths: string[] = [];
     for (const [path, schemaType] of objectEntries(schema.paths)) {
         // Map values are handled through the map path's embedded schema type, not the synthetic `$*` path.
         if (path.split('.').includes('$*')) continue;
-        if (schemaType.options?.private) privatePaths.push(path);
+        if (schemaType.options?.private) normalizedPaths.privatePaths.push(path);
         else if (containsDecimal128(schemaType)) {
-            decimal128Paths.push([
+            normalizedPaths.decimal128Paths.push([
                 path,
                 schemaType,
             ]);
         }
     }
 
+    normalizedPathsCache.set(schema, normalizedPaths);
+    return normalizedPaths;
+}
+
+/**
+ * Child and discriminator schemas are registered too, so register after the schema's paths are defined.
+ * `toJSON` options cannot be changed afterwards.
+ */
+export function mongooseNormalizePlugin(schema: Schema) {
+    if (registeredSchemas.has(schema)) return;
+    registeredSchemas.add(schema);
     const toJson = schema.get('toJSON');
     const toJsonTransform = toJson?.transform;
-    schema.set(
-        'toJSON',
-        {
+    // Discriminator schemas may inherit the base transform, which already uses each document's own schema.
+    if (typeof toJsonTransform !== 'function' || !normalizeTransforms.has(toJsonTransform)) {
+        // Not `Schema#set`: it copies the options minus the transform onto implicitly created child schemas, which may
+        // already be registered and shared with a discriminator's base schema.
+        schema.options.toJSON = {
             ...toJson,
             transform(doc, ret, options) {
-                const versionKey = schema.get('versionKey');
-                if (typeof versionKey === 'string') unsetProp(ret, versionKey);
-                let _id = ret._id;
-                delete ret._id;
-                if (pluginOptions?.toHexIdIfObjectId !== false && _id instanceof Types.ObjectId) {
-                    _id = _id.toHexString();
-                }
-
-                if (_id !== undefined) ret[pluginOptions?.idKey ?? 'id'] = _id;
-
-                for (const path of privatePaths) unsetProp(ret, path);
-                for (const [path, schemaType] of decimal128Paths) {
-                    const value = getProp(ret, path);
-                    if (value !== undefined) setProp(ret, path, decimal128ToString(value, schemaType));
-                }
-
+                normalize(doc, ret);
                 if (typeof toJsonTransform !== 'function') return ret;
-                const transformed = toJsonTransform(doc as any, ret as any, options as any);
+                const transformed = toJsonTransform(doc, ret, options);
                 return transformed === undefined ? ret : transformed;
             },
-        },
-    );
+        };
 
-    if (pluginOptions?.applyToChildSchemas !== false) {
-        schema.childSchemas.forEach(({ schema: child }) => child.plugin(mongooseNormalizePlugin, pluginOptions));
+        const transform = schema.options.toJSON.transform;
+        if (typeof transform === 'function') normalizeTransforms.add(transform);
     }
+
+    const childSchemas = new Set<Schema>(schema.childSchemas.map(({ schema: child }) => child));
+    objectValues(schema.discriminators ?? {}).forEach((child) => childSchemas.add(child));
+    for (const pathSchemaType of objectValues(schema.paths)) {
+        // `childSchemas` omits subdocuments nested in arrays of arrays or maps of arrays.
+        let schemaType: SchemaType | undefined = pathSchemaType;
+        while (schemaType) {
+            const embedded = schemaType as SchemaType & {
+                Constructor?: { discriminators?: DiscriminatorMap };
+                discriminator?: DiscriminatorFunction;
+            };
+
+            if (embedded.schema) {
+                childSchemas.add(embedded.schema);
+                if (typeof embedded.discriminator === 'function') {
+                    embedded.discriminator = registerAfterDiscriminator(embedded.discriminator);
+                }
+            }
+
+            // Embedded discriminators live on the path's constructor; `schema.discriminators` is keyed by name only,
+            // so paths sharing a schema overwrite each other there.
+            objectValues(embedded.Constructor?.discriminators ?? {}).forEach((child) => childSchemas.add(child.schema));
+            schemaType = schemaType.getEmbeddedSchemaType();
+        }
+    }
+
+    childSchemas.forEach((child) => child.plugin(mongooseNormalizePlugin));
+    schema.static('discriminator', registerAfterDiscriminator(Model.discriminator));
+    // `Schema#set` replaces the whole `toJSON` object, which would drop the normalize transform.
+    const set = schema.set;
+    schema.set = function (this: Schema, ...args: Parameters<Schema['set']>) {
+        if (args[0] === 'toJSON' && args.length > 1) {
+            throw new Error('toJSON options cannot be changed after mongooseNormalizePlugin is registered.');
+        }
+
+        return set.apply(this, args);
+    } as Schema['set'];
+}
+
+function normalize(doc: Document<unknown>, ret: Record<string, any>) {
+    // A data field named `schema` shadows `Document#schema`; the constructor holds the schema Mongoose serializes with.
+    const schema = (doc.constructor as { schema?: Schema }).schema ?? doc.schema;
+    const { decimal128Paths, privatePaths } = getNormalizedPaths(schema);
+    const versionKey = schema.get('versionKey');
+    if (typeof versionKey === 'string') unsetProp(ret, versionKey);
+    const _id = ret._id;
+    delete ret._id;
+    if (_id !== undefined) ret.id = _id instanceof Types.ObjectId ? _id.toHexString() : _id;
+    for (const path of privatePaths) unsetProp(ret, path);
+    for (const [path, schemaType] of decimal128Paths) {
+        const value = getProp(ret, path);
+        if (value !== undefined) setProp(ret, path, decimal128ToString(value, schemaType));
+    }
+}
+
+// Mongoose clones and merges the discriminator schema, so register on the schema it actually uses. Registering before
+// the merge would give a schema without its own `toJSON` one, which replaces the inherited options.
+function registerAfterDiscriminator<T extends (...args: any[]) => any>(discriminator: T) {
+    return function (this: unknown, ...args: Parameters<T>): ReturnType<T> {
+        const result = discriminator.apply(this, args);
+        const { schema } = result as { schema?: unknown };
+        if (schema instanceof Schema) schema.plugin(mongooseNormalizePlugin);
+        return result;
+    };
 }
