@@ -37,8 +37,11 @@ importers:
         specifier: ^0.18.5
         version: 0.18.5
       '@kikiutils/eslint-config':
-        specifier: ^12.0.1
-        version: 12.0.1(@antfu/eslint-config@10.0.0(@typescript-eslint/typescript-estree@8.74.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-format@2.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@5.1.2))(@stylistic/eslint-plugin@5.10.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(tailwindcss@4.3.5)(ts-extras@3.0.0)(type-fest@6.0.3)(typescript@6.0.3)
+        specifier: ^12.0.2
+        version: 12.0.2(@antfu/eslint-config@10.0.0(@typescript-eslint/typescript-estree@8.74.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-format@2.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@5.1.2))(@stylistic/eslint-plugin@5.10.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(tailwindcss@4.3.5)(ts-extras@3.0.0)(type-fest@6.0.3)(typescript@6.0.3)
+      '@kikiutils/shared':
+        specifier: ^24.0.0
+        version: 24.0.0(date-fns@4.4.0)(decimal.js@10.6.0)(lru-cache@11.5.3)
       '@kikiutils/tsconfigs':
         specifier: ^8.0.0
         version: 8.0.0
@@ -51,6 +54,9 @@ importers:
       changelogen:
         specifier: ^0.6.2
         version: 0.6.2(magicast@0.5.5)
+      date-fns:
+        specifier: ^4.4.0
+        version: 4.4.0
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -371,8 +377,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@kikiutils/eslint-config@12.0.1':
-    resolution: {integrity: sha512-X5I9rlyT4gUsjpYzgujp5UP+8X6gFS59WU9SJT/7T+C3vz+qSUUDBtMuaGeS+oXUEtY1QEF3YwLGjRLRFplh/A==}
+  '@kikiutils/eslint-config@12.0.2':
+    resolution: {integrity: sha512-SD9AyrYVOj9lEvtkxyeF2mvNPewmS/GqEYU2IbuOzhrIgeZoXyW27an/blacdhQ3TNk9lVdzAS6hrGAs8X3Z2w==}
     engines: {node: '>=24.15.0'}
     peerDependencies:
       '@antfu/eslint-config': ^10.0.0
@@ -399,6 +405,39 @@ packages:
       '@stylistic/eslint-plugin':
         optional: true
       '@typescript-eslint/parser':
+        optional: true
+
+  '@kikiutils/shared@24.0.0':
+    resolution: {integrity: sha512-mSJ+Q+rGZ8Ft4Q2Vf2UcjuuloJb1qEjotD5k0sU1vMrijZlyuhpAcdMK7GJtvie5beRL5CR5RgjLPZF7qoPRug==}
+    engines: {node: '>=24.15.0'}
+    peerDependencies:
+      date-fns: ^4.4.0
+      decimal.js: ^10.6.0
+      element-plus: ^2.14.7
+      file-type: ^22.2.0
+      lru-cache: ^11.5.3
+      msgpackr: ^2.1.0
+      rotating-file-stream: ^4.0.0
+      vue: ^3.5.44
+      vue-router: '>= 4.6.4'
+    peerDependenciesMeta:
+      date-fns:
+        optional: true
+      decimal.js:
+        optional: true
+      element-plus:
+        optional: true
+      file-type:
+        optional: true
+      lru-cache:
+        optional: true
+      msgpackr:
+        optional: true
+      rotating-file-stream:
+        optional: true
+      vue:
+        optional: true
+      vue-router:
         optional: true
 
   '@kikiutils/tsconfigs@8.0.0':
@@ -1272,6 +1311,9 @@ packages:
   css-tree@3.2.1:
     resolution: {integrity: sha512-X7sjQzceUhu1u7Y/ylrRZFU2FS6LRiFVp6rKLPg23y3x3c3DOKAwuXGDp+PAGjh6CSnCjYeAul8pcT8bAl+lSA==}
     engines: {node: ^10 || ^12.20.0 || ^14.13.0 || >=15.0.0}
+
+  date-fns@4.4.0:
+    resolution: {integrity: sha512-+1UMbeh68lH1SegH83CGWwpb6OHHbpSgr3+s5Eww5M4CAgswBpoWS0AjTOfEJ33HiYKz1hdj/KTFprzXHmq/6w==}
 
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
@@ -3238,7 +3280,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@kikiutils/eslint-config@12.0.1(@antfu/eslint-config@10.0.0(@typescript-eslint/typescript-estree@8.74.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-format@2.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@5.1.2))(@stylistic/eslint-plugin@5.10.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(tailwindcss@4.3.5)(ts-extras@3.0.0)(type-fest@6.0.3)(typescript@6.0.3)':
+  '@kikiutils/eslint-config@12.0.2(@antfu/eslint-config@10.0.0(@typescript-eslint/typescript-estree@8.74.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-format@2.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@5.1.2))(@stylistic/eslint-plugin@5.10.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(tailwindcss@4.3.5)(ts-extras@3.0.0)(type-fest@6.0.3)(typescript@6.0.3)':
     dependencies:
       '@antfu/eslint-config': 10.0.0(@typescript-eslint/typescript-estree@8.74.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-format@2.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@5.1.2)
       '@eslint/css': 2.0.1
@@ -3277,6 +3319,15 @@ snapshots:
     optionalDependencies:
       '@stylistic/eslint-plugin': 5.10.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
       '@typescript-eslint/parser': 8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+
+  '@kikiutils/shared@24.0.0(date-fns@4.4.0)(decimal.js@10.6.0)(lru-cache@11.5.3)':
+    dependencies:
+      ts-extras: 3.0.0
+      type-fest: 6.0.3
+    optionalDependencies:
+      date-fns: 4.4.0
+      decimal.js: 10.6.0
+      lru-cache: 11.5.3
 
   '@kikiutils/tsconfigs@8.0.0': {}
 
@@ -3950,6 +4001,8 @@ snapshots:
     dependencies:
       mdn-data: 2.27.1
       source-map-js: 1.2.4
+
+  date-fns@4.4.0: {}
 
   debug@4.4.3(supports-color@7.2.0):
     dependencies:
