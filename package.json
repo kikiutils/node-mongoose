@@ -1,7 +1,7 @@
 {
   "name": "@kikiutils/mongoose",
   "type": "module",
-  "version": "10.0.1",
+  "version": "10.0.2",
   "description": "Typed Mongoose schema builders and a buildMongooseModel that applies pagination, JSON normalization, lean Decimal128-to-string conversion and update assertions, plus connection, transaction and duplicate-key helpers. ESM only.",
   "author": "kiki-kanri",
   "license": "MIT",

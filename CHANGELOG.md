@@ -1,5 +1,17 @@
 # Changelog
 
+## v10.0.2
+
+[compare changes](https://github.com/kikiutils/node-mongoose/compare/v10.0.1...v10.0.2)
+
+### 🩹 Fixes
+
+- Type schema builder validators as sync or async for declared schemas ([45e3a9a](https://github.com/kikiutils/node-mongoose/commit/45e3a9a))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v10.0.1
 
 [compare changes](https://github.com/kikiutils/node-mongoose/compare/v10.0.0...v10.0.1)
