@@ -423,14 +423,18 @@ describe('schema builders', () => {
             expect(schema.path('amount')).toBeInstanceOf(Schema.Types.Decimal128);
         });
 
-        it('should accept string-getter decimals and spread definitions in declared schemas', () => {
+        it('should accept string-getter decimals, validators and spread definitions in declared schemas', () => {
             interface Data {
                 amount: string;
+                count: number;
                 enabled: boolean;
+                name: string;
             }
 
             expectTypeOf(new Schema<Data>({
                 amount: s.decimal128().default('0').toFixedOnSet().setToStringGetter().required(),
+                count: s.int32().default(0).min(0).required(),
+                name: s.string().validate(async (value) => value !== 'admin').required(),
                 enabled: {
                     ...s.boolean().default(true).required(),
                     validate: { validator: (value: boolean) => value },

@@ -85,7 +85,8 @@ export interface SchemaBuilderMap<Props, Used extends string> {
 export interface Validator<Value> {
     message?: string;
     type: string;
-    validator: (value: null | undefined | Value) => boolean | Promise<boolean>;
+    // Mongoose types a validator as either sync or async, so a function returning both fits neither in declared schemas.
+    validator: ((value: null | undefined | Value) => boolean) | ((value: null | undefined | Value) => Promise<boolean>);
 }
 
 export const defaultEnumMessage = 'Path `{PATH}` (`{VALUE}`) is not a valid enum value.';
