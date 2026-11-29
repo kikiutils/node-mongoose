@@ -2,13 +2,13 @@ import type {
     Query,
     Schema,
     SchemaType,
-    Types,
 } from 'mongoose';
 import {
     objectHasOwn,
     objectKeys,
     objectValues,
 } from 'ts-extras';
+import type { UnknownRecord } from 'type-fest';
 
 import { decimal128ToPlainString } from '../_internals';
 
@@ -25,7 +25,7 @@ export interface MongooseLeanDecimal128ToStringPluginOptions {
 const conversionPathsCache = new WeakMap<Schema, Array<[pathSegments: string[], schemaType: SchemaType]>>();
 const registeredSchemas = new WeakSet<Schema>();
 
-const isNonNullObject = (value: unknown): value is Record<string, any> => value !== null && typeof value === 'object';
+const isNonNullObject = (value: unknown): value is UnknownRecord => value !== null && typeof value === 'object';
 
 function canContainMarkedDecimal128(schemaType: SchemaType): boolean {
     // Subdocument schemas are filtered by their own cached paths when converted.
@@ -92,7 +92,7 @@ function convertValue(value: unknown, schemaType: SchemaType): unknown {
         && schemaType.options.leanDecimal128ToString === true
         && isNonNullObject(value)
         && value._bsontype === 'Decimal128'
-    ) return decimal128ToPlainString(value as Types.Decimal128);
+    ) return decimal128ToPlainString(value);
 
     return value;
 }

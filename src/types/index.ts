@@ -68,7 +68,7 @@ export type OmitMongooseTimestampAndOtherFields<T, K extends PropertyKey = never
  * `addBeforeMongooseModelBuildHook` hook.
  */
 // @ts-expect-error The type parameter is only used by augmentations.
-// eslint-disable-next-line unused-imports/no-unused-vars
+// eslint-disable-next-line unused-imports/no-unused-vars -- The type parameter is only used by augmentations.
 export interface BaseMongooseDocumentMethods<RawDocType> {}
 
 /**
@@ -76,5 +76,5 @@ export interface BaseMongooseDocumentMethods<RawDocType> {}
  * hook.
  */
 // @ts-expect-error The type parameters are only used by augmentations.
-// eslint-disable-next-line unused-imports/no-unused-vars
+// eslint-disable-next-line unused-imports/no-unused-vars -- The type parameters are only used by augmentations.
 export interface BaseMongooseModelStatics<RawDocType, InstanceMethodsAndOverrides = object, QueryHelpers = object> {}

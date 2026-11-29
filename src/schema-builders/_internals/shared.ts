@@ -46,6 +46,8 @@ const conflictingOptions = {
     unique: ['index'],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
+// Validators are only stored and called by Mongoose, so their value types do not need to match.
+type AnyValidator = Omit<Validator<unknown>, 'validator'> & { validator: (value: never) => boolean | Promise<boolean> };
 type ConflictingOptions = typeof conflictingOptions;
 
 export type NextSchemaBuilder<
@@ -60,7 +62,7 @@ export type OptionGuard<Used extends string, Option extends string> = Option ext
     ? { [_ in `Error: '${Option}' is already set or conflicts with another option`]: never }
     : unknown;
 
-export type SchemaBuilderKind = keyof SchemaBuilderMap<any, any>;
+export type SchemaBuilderKind = keyof SchemaBuilderMap<unknown, never>;
 
 export type UseOption<Used extends string, Option extends string> =
   | Option
@@ -120,6 +122,7 @@ export abstract class SchemaBuilder<
         this.#used = used;
     }
 
+    // eslint-disable-next-line ts/no-explicit-any -- The builder does not know the document type, so narrower types would reject unannotated default functions that read `this` or `doc`, as Mongoose's own untyped `default` does not.
     default<T extends ((this: any, doc: any) => null | undefined | Value) | null | Value>(
         this: OptionGuard<Used, 'default'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
         value: T,
@@ -185,7 +188,7 @@ export abstract class SchemaBuilder<
         );
     }
 
-    protected with(option: string, patch: UnknownRecord): any {
+    protected with<Next>(option: string, patch: UnknownRecord): Next {
         if (this.#used.has(option)) {
             throw new Error(`Schema option '${option}' is already set or conflicts with another option`);
         }
@@ -203,12 +206,12 @@ export abstract class SchemaBuilder<
                 },
                 used,
             ],
-        );
+        ) as Next;
     }
 
-    protected withValidator(option: string, validator: Validator<any>): any {
-        const validate = this.#definition.validate as Array<Validator<unknown>> | undefined;
-        return this.with(
+    protected withValidator<Next>(option: string, validator: AnyValidator): Next {
+        const validate = this.#definition.validate as AnyValidator[] | undefined;
+        return this.with<Next>(
             option,
             {
                 validate: [

@@ -17,6 +17,7 @@ import {
     objectFromEntries,
     objectValues,
 } from 'ts-extras';
+import type { UnknownRecord } from 'type-fest';
 
 import { decimal128ToPlainString } from '../_internals';
 
@@ -32,7 +33,7 @@ const normalizedPathsCache = new WeakMap<Schema, NormalizedPaths>();
 const normalizeTransforms = new WeakSet<object>();
 const registeredSchemas = new WeakSet<Schema>();
 
-const isNonNullObject = (value: unknown): value is Record<string, any> => value !== null && typeof value === 'object';
+const isNonNullObject = (value: unknown): value is UnknownRecord => value !== null && typeof value === 'object';
 
 function containsDecimal128(schemaType: SchemaType): boolean {
     if (schemaType.instance === 'Decimal128') return true;
@@ -45,7 +46,7 @@ function decimal128ToString(value: unknown, schemaType: SchemaType): unknown {
     if (schemaType.instance === 'Decimal128') {
         // `flattenDecimals` serializes to `{ $numberDecimal }`; getters may return plain values.
         if (isNonNullObject(value)) {
-            if (value._bsontype === 'Decimal128') return decimal128ToPlainString(value as Types.Decimal128);
+            if (value._bsontype === 'Decimal128') return decimal128ToPlainString(value);
             return typeof value.$numberDecimal === 'string' ? decimal128ToPlainString(value.$numberDecimal) : value;
         }
 
@@ -120,7 +121,7 @@ export function mongooseNormalizePlugin(schema: Schema) {
             transform(doc, ret, options) {
                 normalize(doc, ret);
                 if (typeof toJsonTransform !== 'function') return ret;
-                const transformed = toJsonTransform(doc, ret, options);
+                const transformed: unknown = toJsonTransform(doc, ret, options);
                 return transformed === undefined ? ret : transformed;
             },
         };
@@ -167,7 +168,7 @@ export function mongooseNormalizePlugin(schema: Schema) {
     } as Schema['set'];
 }
 
-function normalize(doc: Document<unknown>, ret: Record<string, any>) {
+function normalize(doc: Document<unknown>, ret: UnknownRecord) {
     // A data field named `schema` shadows `Document#schema`; the constructor holds the schema Mongoose serializes with.
     const schema = (doc.constructor as { schema?: Schema }).schema ?? doc.schema;
     const { decimal128Paths, privatePaths } = getNormalizedPaths(schema);
@@ -178,16 +179,16 @@ function normalize(doc: Document<unknown>, ret: Record<string, any>) {
     if (_id !== undefined) ret.id = _id instanceof Types.ObjectId ? _id.toHexString() : _id;
     for (const path of privatePaths) unsetProp(ret, path);
     for (const [path, schemaType] of decimal128Paths) {
-        const value = getProp(ret, path);
+        const value: unknown = getProp(ret, path);
         if (value !== undefined) setProp(ret, path, decimal128ToString(value, schemaType));
     }
 }
 
 // Mongoose clones and merges the discriminator schema, so register on the schema it actually uses. Registering before
 // the merge would give a schema without its own `toJSON` one, which replaces the inherited options.
-function registerAfterDiscriminator<T extends (...args: any[]) => any>(discriminator: T) {
+function registerAfterDiscriminator<T extends (this: unknown, ...args: never[]) => unknown>(discriminator: T) {
     return function (this: unknown, ...args: Parameters<T>): ReturnType<T> {
-        const result = discriminator.apply(this, args);
+        const result = discriminator.apply(this, args) as ReturnType<T>;
         const { schema } = result as { schema?: unknown };
         if (schema instanceof Schema) schema.plugin(mongooseNormalizePlugin);
         return result;

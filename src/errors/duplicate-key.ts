@@ -6,7 +6,8 @@ import { mongo } from 'mongoose';
  */
 export function isMongooseDuplicateKeyError(error: unknown): error is mongo.MongoServerError & { code: 11000 } {
     if (error instanceof mongo.MongoBulkWriteError) {
-        const writeErrors = Array.isArray(error.writeErrors) ? error.writeErrors : [error.writeErrors];
+        // `Array.isArray` narrows the readonly array to `any[]`.
+        const writeErrors: ReadonlyArray<mongo.WriteError | undefined> = Array.isArray(error.writeErrors) ? error.writeErrors : [error.writeErrors];
         if (writeErrors.some((writeError) => writeError?.code === 11000)) return true;
     }
 

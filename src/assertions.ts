@@ -4,7 +4,7 @@ import type { mongo } from 'mongoose';
  * Matched documents whose values were already equal to the update do not count as modified.
  */
 export async function assertMongooseUpdateSuccess(
-    update: PromiseLike<mongo.UpdateResult<any>>,
+    update: PromiseLike<mongo.UpdateResult>,
     minModifiedCount = 1,
 ) {
     if (typeof minModifiedCount !== 'number') throw new TypeError('minModifiedCount must be a number');

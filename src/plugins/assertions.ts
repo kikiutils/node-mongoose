@@ -66,7 +66,7 @@ export interface UpdateIfUnmodifiedOptions {
 interface UpdateIfUnmodifiedThis {
     $session: () => ClientSession | null;
     _id: unknown;
-    constructor: Model<any>;
+    constructor: Model<unknown>;
 }
 
 function getUpdatedAtPath(schema: Schema) {
@@ -86,7 +86,7 @@ export function mongooseAssertionsPlugin(schema: Schema) {
     schema.method('updateIfUnmodified', updateIfUnmodified);
     schema.method(
         'assertUpdateIfUnmodified',
-        async function (this: UpdateIfUnmodifiedThis, ...args: Parameters<UpdateIfUnmodified<any, void>>) {
+        async function (this: UpdateIfUnmodifiedThis, ...args: Parameters<UpdateIfUnmodified<unknown, void>>) {
             if (await updateIfUnmodified.apply(this, args)) return;
             throw new MongooseUpdateConflictError('Document was modified or deleted');
         },
@@ -94,7 +94,7 @@ export function mongooseAssertionsPlugin(schema: Schema) {
 
     schema.method(
         'assertUpdateSuccess',
-        async function (update?: UpdateQuery<any> | UpdateWithAggregationPipeline, options?: null | QueryOptions) {
+        async function (update?: UpdateQuery<unknown> | UpdateWithAggregationPipeline, options?: null | QueryOptions) {
             return await assertMongooseUpdateSuccess(this.updateOne(update, options));
         },
     );
@@ -102,9 +102,10 @@ export function mongooseAssertionsPlugin(schema: Schema) {
     schema.static(
         'assertUpdateManySuccess',
         async function (
-            filter: QueryFilter<any>,
-            update: UpdateQuery<any> | UpdateWithAggregationPipeline,
-            options?: (mongo.UpdateOptions & MongooseUpdateQueryOptions<any>) | null,
+            this: Model<unknown>,
+            filter: QueryFilter<unknown>,
+            update: UpdateQuery<unknown> | UpdateWithAggregationPipeline,
+            options?: (mongo.UpdateOptions & MongooseUpdateQueryOptions) | null,
             minModifiedCount?: number,
         ) {
             return await assertMongooseUpdateSuccess(this.updateMany(filter, update, options), minModifiedCount);
@@ -114,9 +115,10 @@ export function mongooseAssertionsPlugin(schema: Schema) {
     schema.static(
         'assertUpdateOneSuccess',
         async function (
-            filter: QueryFilter<any>,
-            update: UpdateQuery<any> | UpdateWithAggregationPipeline,
-            options?: (mongo.UpdateOptions & MongooseUpdateQueryOptions<any>) | null,
+            this: Model<unknown>,
+            filter: QueryFilter<unknown>,
+            update: UpdateQuery<unknown> | UpdateWithAggregationPipeline,
+            options?: (mongo.UpdateOptions & MongooseUpdateQueryOptions) | null,
         ) {
             return await assertMongooseUpdateSuccess(this.updateOne(filter, update, options));
         },
@@ -126,7 +128,7 @@ export function mongooseAssertionsPlugin(schema: Schema) {
 async function updateIfUnmodified(
     this: UpdateIfUnmodifiedThis,
     updatedAt: Date | number | string,
-    update: UpdateQuery<any> | UpdateWithAggregationPipeline,
+    update: UpdateQuery<unknown> | UpdateWithAggregationPipeline,
     options?: UpdateIfUnmodifiedOptions,
 ) {
     // With `ignoreUndefined`, an undefined `_id` would be dropped from the filter and match another document.

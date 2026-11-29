@@ -1,4 +1,5 @@
 import type {
+    CallbackError,
     HydratedDocument,
     Model,
     mongo,
@@ -21,6 +22,7 @@ type PaginateDocumentLeanResult<T, O extends PaginateOptions> =
     O['leanWithId'] extends true
         ? T & { id: string }
         : O['leanWithVirtuals'] extends true
+            // eslint-disable-next-line ts/no-explicit-any -- Virtuals are not in `T`, and `unknown` would make reading them fail to compile.
             ? T & { [key: string]: any }
             : T;
 
@@ -48,7 +50,7 @@ export interface PaginateModel<RawDocType, QueryHelpers = object, InstanceMethod
             query?: QueryFilter<RawDocType>,
             options?: O,
             callback?: (
-                err: any,
+                err: CallbackError,
                 result: PaginateResult<PaginateDocument<RawDocType, InstanceMethodsAndOverrides, QueryHelpers, O>>,
             ) => void
         ): Promise<PaginateResult<PaginateDocument<RawDocType, InstanceMethodsAndOverrides, QueryHelpers, O>>>;
@@ -57,7 +59,7 @@ export interface PaginateModel<RawDocType, QueryHelpers = object, InstanceMethod
             query?: QueryFilter<RawDocType>,
             options?: O,
             callback?: (
-                err: any,
+                err: CallbackError,
                 result: PaginateResult<PaginateDocument<UserType, InstanceMethodsAndOverrides, QueryHelpers, O>>,
             ) => void
         ): Promise<PaginateResult<PaginateDocument<UserType, InstanceMethodsAndOverrides, QueryHelpers, O>>>;
@@ -66,7 +68,7 @@ export interface PaginateModel<RawDocType, QueryHelpers = object, InstanceMethod
             query?: QueryFilter<RawDocType>,
             options?: PaginateOptions,
             callback?: (
-                err: any,
+                err: CallbackError,
                 result: PaginateResult<
                     PaginateDocument<UserType, InstanceMethodsAndOverrides, QueryHelpers, PaginateOptions>
                 >,
@@ -98,7 +100,7 @@ export interface PaginateOptions {
      */
     pagination?: boolean;
     populate?: PopulateOptions | PopulateOptions[] | string | string[];
-    projection?: any;
+    projection?: unknown;
     read?: PaginateReadOptions;
     select?: object | string;
     sort?: object | string;
@@ -108,7 +110,7 @@ export interface PaginateOptions {
 
 export interface PaginateReadOptions {
     pref: string;
-    tags?: any[];
+    tags?: unknown[];
 }
 
 export interface PaginateResult<T> {
@@ -117,6 +119,7 @@ export interface PaginateResult<T> {
     hasNextPage: boolean;
     hasPrevPage: boolean;
     limit: number;
+    // eslint-disable-next-line ts/no-explicit-any -- Holds the pagination fields under a custom label; it must fit the index signature, which an object type does not.
     meta?: any;
     nextPage?: null | number;
     offset: number;
@@ -130,11 +133,11 @@ export interface PaginateResult<T> {
 declare module 'mongoose' {
     interface Query<
         ResultType,
-        // eslint-disable-next-line unused-imports/no-unused-vars
+        // eslint-disable-next-line unused-imports/no-unused-vars -- Merged declarations must repeat all of Mongoose's type parameters.
         DocType,
         THelpers = NonNullable<unknown>,
         RawDocType = unknown,
-        // eslint-disable-next-line unused-imports/no-unused-vars
+        // eslint-disable-next-line unused-imports/no-unused-vars -- Merged declarations must repeat all of Mongoose's type parameters.
         QueryOp = 'find',
         TDocOverrides = Record<string, never>,
     > {

@@ -9,6 +9,7 @@ import {
     mongooseConnectionState,
 } from './_internals';
 
+// eslint-disable-next-line ts/no-explicit-any -- Hooks receive every built schema; narrower generics reject them, as with Mongoose's `PluginFunction`.
 export type BeforeMongooseModelBuildHook = (schema: Schema<any, any, any, any>) => void;
 
 export interface CustomMongooseOptions {
