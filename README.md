@@ -38,7 +38,7 @@ pnpm add {{package}}
 [node-src]: https://img.shields.io/node/v/{{package}}?colorA=18181b&colorB=28cf8d&style=flat
 
 [codecov-href]: https://codecov.io/gh/{{owner}}/{{repo}}
-[codecov-src]: https://codecov.io/gh/{{owner}}/{{repo}}/graph/badge.svg?token={{codecov_token}}
+[codecov-src]: https://codecov.io/gh/{{owner}}/{{repo}}/graph/badge.svg
 
 [license-href]: https://github.com/{{owner}}/{{repo}}/blob/main/LICENSE
 [license-src]: https://img.shields.io/github/license/{{owner}}/{{repo}}?colorA=18181b&colorB=28cf8d&style=flat
