@@ -25,19 +25,16 @@ describe('getMongooseDocumentId', () => {
             expected: undefined,
             name: 'ObjectId from another bson copy',
             value: Object.assign(
-                Object.create(null),
+                Object.create(null) as object,
                 {
                     _bsontype: 'ObjectId',
                     toHexString: () => id.toHexString(),
                 },
-            ),
+            ) as Types.ObjectId,
         },
-    ])(
-        'should return the id of a $name',
-        ({ expected, value }, { expect }) => {
-            expect(getMongooseDocumentId(value)).toBe(expected ?? value);
-        },
-    );
+    ])('should return the id of a $name', ({ expected, value }, { expect }) => {
+        expect(getMongooseDocumentId(value)).toBe(expected ?? value);
+    });
 
     it('should return a string id unchanged and type each input precisely', ({ expect }) => {
         const hex = id.toHexString();

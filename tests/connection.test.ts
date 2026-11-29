@@ -53,20 +53,17 @@ describe('default connection', () => {
     it.for([
         undefined,
         '',
-    ])(
-        'should throw without caching when MONGODB_URI is %j',
-        async (uri, { expect }) => {
-            vi.stubEnv('MONGODB_URI', uri);
-            const { getDefaultMongooseConnection } = await import('../src/connection');
+    ])('should throw without caching when MONGODB_URI is %j', async (uri, { expect }) => {
+        vi.stubEnv('MONGODB_URI', uri);
+        const { getDefaultMongooseConnection } = await import('../src/connection');
 
-            expect(getDefaultMongooseConnection).toThrow('MONGODB_URI must be set');
-            expect(mongoose.createConnection).not.toHaveBeenCalled();
+        expect(getDefaultMongooseConnection).toThrow('MONGODB_URI must be set');
+        expect(mongoose.createConnection).not.toHaveBeenCalled();
 
-            vi.stubEnv('MONGODB_URI', defaultUri);
+        vi.stubEnv('MONGODB_URI', defaultUri);
 
-            expect(getDefaultMongooseConnection()).toBe(connection);
-        },
-    );
+        expect(getDefaultMongooseConnection()).toBe(connection);
+    });
 
     it.for([
         {
@@ -77,20 +74,17 @@ describe('default connection', () => {
             name: 'clearing',
             options: undefined,
         },
-    ])(
-        'should apply options $name before the default connection is created',
-        async ({ options }, { expect }) => {
-            const { setCustomMongooseOptions } = await import('../src/options');
-            const { getDefaultMongooseConnection } = await import('../src/connection');
-            setCustomMongooseOptions('defaultConnectionOptions', { maxPoolSize: 20 });
+    ])('should apply options $name before the default connection is created', async ({ options }, { expect }) => {
+        const { setCustomMongooseOptions } = await import('../src/options');
+        const { getDefaultMongooseConnection } = await import('../src/connection');
+        setCustomMongooseOptions('defaultConnectionOptions', { maxPoolSize: 20 });
 
-            setCustomMongooseOptions('defaultConnectionOptions', options);
-            const result = getDefaultMongooseConnection();
+        setCustomMongooseOptions('defaultConnectionOptions', options);
+        const result = getDefaultMongooseConnection();
 
-            expect(result).toBe(connection);
-            expect(mongoose.createConnection).toHaveBeenCalledExactlyOnceWith(defaultUri, options);
-        },
-    );
+        expect(result).toBe(connection);
+        expect(mongoose.createConnection).toHaveBeenCalledExactlyOnceWith(defaultUri, options);
+    });
 
     it('should run before-build hooks added after the default connection is created', async ({ expect }) => {
         const { getDefaultMongooseConnection } = await import('../src/connection');

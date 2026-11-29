@@ -1,3 +1,4 @@
+import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
 import {
     connection,
     deleteModel,
@@ -115,14 +116,11 @@ describe('assertMongooseUpdateSuccess', () => {
             1n,
             TypeError,
         ],
-    ] as const)(
-        'should reject minModifiedCount=%s with %o before awaiting',
-        async ([count, ErrorClass], { expect }) => {
-            const then = vi.fn();
-            await expect(assertMongooseUpdateSuccess({ then }, count as number)).rejects.toThrow(ErrorClass);
-            expect(then).not.toHaveBeenCalled();
-        },
-    );
+    ] as const)('should reject minModifiedCount=%s with %o before awaiting', async ([count, ErrorClass], { expect }) => {
+        const then = vi.fn<(...args: unknown[]) => never>();
+        await expect(assertMongooseUpdateSuccess({ then }, count as number)).rejects.toThrow(ErrorClass);
+        expect(then).not.toHaveBeenCalled();
+    });
 });
 
 describe('mongooseAssertionsPlugin', () => {
@@ -173,7 +171,7 @@ describe('mongooseAssertionsPlugin', () => {
         const TestModel = createModel(false);
         const updateOne = vi.spyOn(TestModel.collection, 'updateOne');
 
-        await expect(TestModel.assertUpdateOneSuccess({}, { $set: { notInSchema: 1 } } as any))
+        await expect(TestModel.assertUpdateOneSuccess({}, { $set: { notInSchema: 1 } }))
             .rejects
             .toThrow('cast update is empty');
 
@@ -193,52 +191,46 @@ describe('mongooseAssertionsPlugin', () => {
             path: 'modifiedAt',
             timestamps: { updatedAt: 'modifiedAt' },
         },
-    ])(
-        'should update only while the $path timestamp is unchanged',
-        async ({ path, timestamps }, { expect }) => {
-            const TestModel = createModel(timestamps);
-            const document = new TestModel({ name: 'a' });
-            const updatedAt = '2026-01-01T00:00:00.000Z';
-            const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
+    ])('should update only while the $path timestamp is unchanged', async ({ path, timestamps }, { expect }) => {
+        const TestModel = createModel(timestamps);
+        const document = new TestModel({ name: 'a' });
+        const updatedAt = '2026-01-01T00:00:00.000Z';
+        const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
 
-            await expect(document.updateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBe(true);
-            await expect(document.assertUpdateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBeUndefined();
-            expect(updateOne.mock.calls[0]?.[0]).toEqual({
-                _id: document._id,
-                [path]: new Date(updatedAt),
-            });
+        await expect(document.updateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBe(true);
+        await expect(document.assertUpdateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBeUndefined();
+        expect(updateOne.mock.calls[0]?.[0]).toEqual({
+            _id: document._id,
+            [path]: new EnhancedDate(updatedAt),
+        });
 
-            updateOne.mockResolvedValue(updateResult({
-                matchedCount: 0,
-                modifiedCount: 0,
-            }));
+        updateOne.mockResolvedValue(updateResult({
+            matchedCount: 0,
+            modifiedCount: 0,
+        }));
 
-            await expect(document.updateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBe(false);
-            await expect(document.assertUpdateIfUnmodified(updatedAt, { $set: { name: 'b' } }))
-                .rejects
-                .toBeInstanceOf(MongooseUpdateConflictError);
-        },
-    );
+        await expect(document.updateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBe(false);
+        await expect(document.assertUpdateIfUnmodified(updatedAt, { $set: { name: 'b' } }))
+            .rejects
+            .toBeInstanceOf(MongooseUpdateConflictError);
+    });
 
     it.for([
         { updatedAt: false },
         { updatedAt: '' },
-    ])(
-        'should reject conditional updates on schemas without an updatedAt timestamp (%j)',
-        async (timestamps, { expect }) => {
-            const document = new (createModel(timestamps))({ name: 'a' });
+    ])('should reject conditional updates on schemas without an updatedAt timestamp (%j)', async (timestamps, { expect }) => {
+        const document = new (createModel(timestamps))({ name: 'a' });
 
-            await expect(document.updateIfUnmodified(new Date(), { $set: { name: 'b' } }))
-                .rejects
-                .toThrow('requires the schema to have an updatedAt timestamp');
-        },
-    );
+        await expect(document.updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } }))
+            .rejects
+            .toThrow('requires the schema to have an updatedAt timestamp');
+    });
 
     it('should reject unacknowledged conditional updates', async ({ expect }) => {
         const TestModel = createModel();
         vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult({ acknowledged: false }));
 
-        await expect(new TestModel({ name: 'a' }).updateIfUnmodified(new Date(), { $set: { name: 'b' } }))
+        await expect(new TestModel({ name: 'a' }).updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } }))
             .rejects
             .toThrow('Update was not acknowledged');
     });
@@ -249,7 +241,7 @@ describe('mongooseAssertionsPlugin', () => {
         const updateOne = vi.spyOn(TestModel.collection, 'updateOne');
         const document = await TestModel.findOne().select('-_id');
 
-        await expect(document!.updateIfUnmodified(new Date(), { $set: { name: 'b' } })).rejects.toThrow('requires the document _id');
+        await expect(document!.updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } })).rejects.toThrow('requires the document _id');
         expect(updateOne).not.toHaveBeenCalled();
     });
 
@@ -261,9 +253,9 @@ describe('mongooseAssertionsPlugin', () => {
         vi.spyOn(document, '$session').mockReturnValue(documentSession);
         const updateOne = vi.spyOn(TestModel, 'updateOne').mockResolvedValue(updateResult());
 
-        await document.updateIfUnmodified(new Date(), { $set: { name: 'b' } });
-        await document.updateIfUnmodified(new Date(), { $set: { name: 'b' } }, { session: givenSession });
-        await document.updateIfUnmodified(new Date(), { $set: { name: 'b' } }, { session: null });
+        await document.updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } });
+        await document.updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } }, { session: givenSession });
+        await document.updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } }, { session: null });
 
         expect(updateOne.mock.calls.map(([, , options]) => options)).toEqual([
             { session: documentSession },
@@ -276,7 +268,7 @@ describe('mongooseAssertionsPlugin', () => {
         const TestModel = createModel();
         const updateOne = vi.spyOn(TestModel, 'updateOne').mockResolvedValue(updateResult());
 
-        await new TestModel({ name: 'a' }).updateIfUnmodified(new Date(), { $set: { name: 'b' } });
+        await new TestModel({ name: 'a' }).updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } });
 
         expect(updateOne.mock.calls[0]?.[2]).toBeUndefined();
     });

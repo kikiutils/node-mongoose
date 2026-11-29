@@ -38,7 +38,7 @@ describe('isMongooseDuplicateKeyError', () => {
                     ],
                 },
                 mongo.MongoBulkWriteError.prototype,
-            ),
+            ) as mongo.MongoBulkWriteError,
             expected: true,
         },
         {
@@ -49,7 +49,7 @@ describe('isMongooseDuplicateKeyError', () => {
                     writeErrors: { code: 11000 },
                 },
                 mongo.MongoBulkWriteError.prototype,
-            ),
+            ) as mongo.MongoBulkWriteError,
             expected: true,
         },
         {
@@ -60,15 +60,12 @@ describe('isMongooseDuplicateKeyError', () => {
                     writeErrors: [{ code: 121 }],
                 },
                 mongo.MongoBulkWriteError.prototype,
-            ),
+            ) as mongo.MongoBulkWriteError,
             expected: false,
         },
-    ])(
-        'should return $expected for $error.message',
-        ({ error, expected }, { expect }) => {
-            expect(isMongooseDuplicateKeyError(error)).toBe(expected);
-        },
-    );
+    ])('should return $expected for $error.message', ({ error, expected }, { expect }) => {
+        expect(isMongooseDuplicateKeyError(error)).toBe(expected);
+    });
 
     it('should keep other server errors in the false branch', () => {
         const check = (error: mongo.MongoServerError) => isMongooseDuplicateKeyError(error) ? undefined : error;

@@ -13,7 +13,7 @@ import { withMongooseTransaction } from '../src/transaction';
 describe('withMongooseTransaction', () => {
     it('should join a given session without starting a transaction', async ({ expect }) => {
         const session = {} as ClientSession;
-        const connection = { transaction: vi.fn() } as unknown as Connection;
+        const connection = { transaction: vi.fn<Connection['transaction']>() } as unknown as Connection;
         const fn = vi.fn(async () => 'result');
 
         await expect(withMongooseTransaction(

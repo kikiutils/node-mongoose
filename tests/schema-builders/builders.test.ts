@@ -65,16 +65,13 @@ describe('schema builders', () => {
             builder: s.string,
             type: String,
         },
-    ])(
-        'should build $type.name definitions',
-        ({ builder, type }, { expect }) => {
-            expect(builder().optional()).toEqual({ type });
-            expect(builder().required()).toEqual({
-                required: true,
-                type,
-            });
-        },
-    );
+    ])('should build $type.name definitions', ({ builder, type }, { expect }) => {
+        expect(builder().optional()).toEqual({ type });
+        expect(builder().required()).toEqual({
+            required: true,
+            type,
+        });
+    });
 
     it('should build ref and array definitions', ({ expect }) => {
         const item = s.string().trim().required();
@@ -227,12 +224,9 @@ describe('schema builders', () => {
                 build: () => s.int32().enum([]),
                 name: 'empty array',
             },
-        ])(
-            'should reject an enum without values ($name)',
-            ({ build }, { expect }) => {
-                expect(build).toThrow(RangeError);
-            },
-        );
+        ])('should reject an enum without values ($name)', ({ build }, { expect }) => {
+            expect(build).toThrow(RangeError);
+        });
     });
 
     describe('number', () => {
@@ -285,16 +279,13 @@ describe('schema builders', () => {
                 },
                 value: 11,
             },
-        ])(
-            'should validate inclusive limits for $value',
-            async ({ expected, value }, { expect }) => {
-                const TestModel = createModel({ value: s.int32().min(0).max(10, 'too high').optional() });
-                const validation = new TestModel({ value }).validate();
+        ])('should validate inclusive limits for $value', async ({ expected, value }, { expect }) => {
+            const TestModel = createModel({ value: s.int32().min(0).max(10, 'too high').optional() });
+            const validation = new TestModel({ value }).validate();
 
-                if (expected) await expect(validation).rejects.toMatchObject({ errors: { value: expected } });
-                else await expect(validation).resolves.toBeUndefined();
-            },
-        );
+            if (expected) await expect(validation).rejects.toMatchObject({ errors: { value: expected } });
+            else await expect(validation).resolves.toBeUndefined();
+        });
 
         it('should validate enum values from TypeScript enums', async ({ expect }) => {
             const TestModel = createModel({ value: s.int32().enum(NumericStatus).optional() });
@@ -314,13 +305,10 @@ describe('schema builders', () => {
             Number.NaN,
             Number.POSITIVE_INFINITY,
             Number.NEGATIVE_INFINITY,
-        ])(
-            'should reject %s as a limit',
-            (limit, { expect }) => {
-                expect(() => s.int32().min(limit)).toThrow(RangeError);
-                expect(() => s.int32().max(limit)).toThrow(RangeError);
-            },
-        );
+        ])('should reject %s as a limit', (limit, { expect }) => {
+            expect(() => s.int32().min(limit)).toThrow(RangeError);
+            expect(() => s.int32().max(limit)).toThrow(RangeError);
+        });
     });
 
     describe('decimal128', () => {
@@ -365,15 +353,12 @@ describe('schema builders', () => {
                 expected: undefined,
                 value: undefined,
             },
-        ])(
-            'should read $value as $expected with setToStringGetter',
-            ({ expected, value }, { expect }) => {
-                const definition = s.decimal128().setToStringGetter().optional();
+        ])('should read $value as $expected with setToStringGetter', ({ expected, value }, { expect }) => {
+            const definition = s.decimal128().setToStringGetter().optional();
 
-                expect(definition.leanDecimal128ToString).toBe(true);
-                expect(definition.get(value === undefined ? value : Types.Decimal128.fromString(value))).toBe(expected);
-            },
-        );
+            expect(definition.leanDecimal128ToString).toBe(true);
+            expect(definition.get(value === undefined ? value : Types.Decimal128.fromString(value))).toBe(expected);
+        });
 
         it.for([
             {
@@ -396,19 +381,16 @@ describe('schema builders', () => {
                 places: undefined,
                 value: null,
             },
-        ])(
-            'should store $value as $expected with toFixedOnSet($places)',
-            (
-                {
-                    expected,
-                    places,
-                    value,
-                },
-                { expect },
-            ) => {
-                expect(s.decimal128().toFixedOnSet(places).optional().set(value)).toBe(expected);
+        ])('should store $value as $expected with toFixedOnSet($places)', (
+            {
+                expected,
+                places,
+                value,
             },
-        );
+            { expect },
+        ) => {
+            expect(s.decimal128().toFixedOnSet(places).optional().set(value)).toBe(expected);
+        });
 
         it('should store the rounded value and read it back as a string through Mongoose', ({ expect }) => {
             const TestModel = createModel({ amount: s.decimal128().toFixedOnSet(8).setToStringGetter().optional() });

@@ -128,7 +128,11 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
         };
 
         vi.spyOn(TestModel.collection, 'findOne').mockResolvedValue(value);
-        const result = await TestModel.findOne().select('-missing').lean<Record<string, any>>();
+        const result = await TestModel.findOne().select('-missing').lean<{
+            children?: unknown[];
+            mapChildren?: Map<string, { amount?: unknown }>;
+        }>();
+
         expect(result).toMatchObject({
             amount: 'already a string',
             child: { amount: '12.34' },
@@ -261,29 +265,26 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
         'findOneAndUpdate',
         'findOneAndReplace',
         'findOneAndDelete',
-    ] as const)(
-        'should convert %s metadata results without touching metadata',
-        async (operation, { expect }) => {
-            const schema = new Schema({ amount: marked() });
-            schema.plugin(mongooseLeanDecimal128ToStringPlugin);
-            const TestModel = createModel(schema);
-            vi.spyOn(TestModel.collection, operation).mockResolvedValue({
-                ok: 1,
-                value: { amount: decimal() },
-            } as never);
+    ] as const)('should convert %s metadata results without touching metadata', async (operation, { expect }) => {
+        const schema = new Schema({ amount: marked() });
+        schema.plugin(mongooseLeanDecimal128ToStringPlugin);
+        const TestModel = createModel(schema);
+        vi.spyOn(TestModel.collection, operation).mockResolvedValue({
+            ok: 1,
+            value: { amount: decimal() },
+        } as never);
 
-            const query = operation === 'findOneAndDelete'
-                ? TestModel.findOneAndDelete({})
-                : operation === 'findOneAndReplace'
-                    ? TestModel.findOneAndReplace({}, { amount: '12.34' })
-                    : TestModel.findOneAndUpdate({}, { $set: { amount: '12.34' } });
+        const query = operation === 'findOneAndDelete'
+            ? TestModel.findOneAndDelete({})
+            : operation === 'findOneAndReplace'
+                ? TestModel.findOneAndReplace({}, { amount: '12.34' })
+                : TestModel.findOneAndUpdate({}, { $set: { amount: '12.34' } });
 
-            expect(await query.setOptions({ includeResultMetadata: true }).lean()).toMatchObject({
-                ok: 1,
-                value: { amount: '12.34' },
-            });
-        },
-    );
+        expect(await query.setOptions({ includeResultMetadata: true }).lean()).toMatchObject({
+            ok: 1,
+            value: { amount: '12.34' },
+        });
+    });
 
     describe.each([
         true,
@@ -326,35 +327,32 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
             it.for([
                 true,
                 false,
-            ])(
-                'should coexist with mongoose-lean-getters (getters=%s)',
-                async (getters, { expect }) => {
-                    const schema = new Schema({ amount: marked() });
-                    if (ownFirst) schema.plugin(mongooseLeanDecimal128ToStringPlugin);
-                    schema.plugin(mongooseLeanGetters, { defaultLeanOptions: { getters: true } });
-                    if (!ownFirst) schema.plugin(mongooseLeanDecimal128ToStringPlugin);
-                    const TestModel = createModel(schema);
-                    vi.spyOn(TestModel.collection, 'findOne').mockImplementation(
-                        async () => ({ amount: decimal() }),
-                    );
+            ])('should coexist with mongoose-lean-getters (getters=%s)', async (getters, { expect }) => {
+                const schema = new Schema({ amount: marked() });
+                if (ownFirst) schema.plugin(mongooseLeanDecimal128ToStringPlugin);
+                schema.plugin(mongooseLeanGetters, { defaultLeanOptions: { getters: true } });
+                if (!ownFirst) schema.plugin(mongooseLeanDecimal128ToStringPlugin);
+                const TestModel = createModel(schema);
+                vi.spyOn(TestModel.collection, 'findOne').mockImplementation(
+                    async () => ({ amount: decimal() }),
+                );
 
-                    expect((await TestModel.findOne().lean({ getters }))?.amount).toBe('12.34');
-                    mockFind(TestModel, [{ amount: decimal() }]);
-                    expect(await TestModel.find().lean({ getters })).toMatchObject([{ amount: '12.34' }]);
-                    const disabled = await TestModel.findOne().lean({
-                        decimal128ToString: false,
-                        getters: false,
-                    });
+                expect((await TestModel.findOne().lean({ getters }))?.amount).toBe('12.34');
+                mockFind(TestModel, [{ amount: decimal() }]);
+                expect(await TestModel.find().lean({ getters })).toMatchObject([{ amount: '12.34' }]);
+                const disabled = await TestModel.findOne().lean({
+                    decimal128ToString: false,
+                    getters: false,
+                });
 
-                    expect(disabled?.amount).toBeInstanceOf(Types.Decimal128);
-                    const externalOnly = await TestModel.findOne().lean({
-                        decimal128ToString: false,
-                        getters: true,
-                    });
+                expect(disabled?.amount).toBeInstanceOf(Types.Decimal128);
+                const externalOnly = await TestModel.findOne().lean({
+                    decimal128ToString: false,
+                    getters: true,
+                });
 
-                    expect(externalOnly?.amount).toBe('12.34');
-                },
-            );
+                expect(externalOnly?.amount).toBe('12.34');
+            });
         },
     );
 });

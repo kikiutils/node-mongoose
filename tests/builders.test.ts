@@ -1,3 +1,4 @@
+import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
 import {
     connection,
     deleteModel,
@@ -8,6 +9,7 @@ import type {
     SchemaDefinition,
     SchemaOptions,
 } from 'mongoose';
+import type { UnknownRecord } from 'type-fest';
 import {
     afterEach,
     describe,
@@ -29,7 +31,7 @@ function build(
     options?: Omit<BuildMongooseModelOptions, 'connection'>,
     timestamps?: SchemaOptions['timestamps'],
 ) {
-    const schema = new Schema<any, BaseMongoosePaginateModel<any>>(
+    const schema = new Schema<UnknownRecord, BaseMongoosePaginateModel<UnknownRecord>>(
         definition,
         {
             autoCreate: false,
@@ -70,17 +72,14 @@ describe('buildMongooseModel', () => {
             expected: 'raw',
             normalize: false,
         },
-    ])(
-        'should apply normalize=$normalize to JSON output',
-        ({ expected, normalize }, { expect }) => {
-            const TestModel = build({ name: String }, { plugins: { normalize } });
-            const _id = new Types.ObjectId();
-            const result = new TestModel({ _id }).toJSON();
+    ])('should apply normalize=$normalize to JSON output', ({ expected, normalize }, { expect }) => {
+        const TestModel = build({ name: String }, { plugins: { normalize } });
+        const _id = new Types.ObjectId();
+        const result = new TestModel({ _id }).toJSON();
 
-            if (expected === 'raw') expect(result._id).toEqual(_id);
-            else expect(result).toEqual({ [expected]: _id.toHexString() });
-        },
-    );
+        if (expected === 'raw') expect(result._id).toEqual(_id);
+        else expect(result).toEqual({ [expected]: _id.toHexString() });
+    });
 
     it.for([
         {
@@ -99,22 +98,19 @@ describe('buildMongooseModel', () => {
             converted: false,
             leanDecimal128ToString: { enabledByDefault: false },
         },
-    ])(
-        'should apply leanDecimal128ToString=$leanDecimal128ToString to lean queries',
-        async ({ converted, leanDecimal128ToString }, { expect }) => {
-            const TestModel = build(
-                { amount: s.decimal128().setToStringGetter().optional() },
-                { plugins: { leanDecimal128ToString } },
-            );
+    ])('should apply leanDecimal128ToString=$leanDecimal128ToString to lean queries', async ({ converted, leanDecimal128ToString }, { expect }) => {
+        const TestModel = build(
+            { amount: s.decimal128().setToStringGetter().optional() },
+            { plugins: { leanDecimal128ToString } },
+        );
 
-            vi.spyOn(TestModel.collection, 'findOne')
-                .mockImplementation(async () => ({ amount: Types.Decimal128.fromString('12.34') }));
+        vi.spyOn(TestModel.collection, 'findOne')
+            .mockImplementation(async () => ({ amount: Types.Decimal128.fromString('12.34') }));
 
-            const result = await TestModel.findOne().lean();
-            if (converted) expect(result?.amount).toBe('12.34');
-            else expect(result?.amount).toBeInstanceOf(Types.Decimal128);
-        },
-    );
+        const result = await TestModel.findOne().lean();
+        if (converted) expect(result?.amount).toBe('12.34');
+        else expect(result?.amount).toBeInstanceOf(Types.Decimal128);
+    });
 
     it.for([
         {
@@ -135,22 +131,19 @@ describe('buildMongooseModel', () => {
                 updatedAt: false,
             },
         },
-    ])(
-        'should default timestamps only when the schema leaves them unset ($timestamps)',
-        ({ expected, timestamps }, { expect }) => {
-            const TestModel = build({ name: String }, undefined, timestamps);
-            const timestampPaths = [
-                'createdAt',
-                'created',
-                'updatedAt',
-            ].filter((path) => TestModel.schema.path(path));
+    ])('should default timestamps only when the schema leaves them unset ($timestamps)', ({ expected, timestamps }, { expect }) => {
+        const TestModel = build({ name: String }, undefined, timestamps);
+        const timestampPaths = [
+            'createdAt',
+            'created',
+            'updatedAt',
+        ].filter((path) => TestModel.schema.path(path));
 
-            expect(timestampPaths).toEqual(expected);
-        },
-    );
+        expect(timestampPaths).toEqual(expected);
+    });
 
     it('should register timestamp hooks once when the schema enables timestamps', async ({ expect }) => {
-        const currentTime = vi.fn(() => new Date());
+        const currentTime = vi.fn(() => new EnhancedDate());
         const TestModel = build({ name: String }, undefined, { currentTime });
         vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue({} as never);
 
@@ -192,7 +185,7 @@ describe('buildMongooseModel', () => {
             addBeforeMongooseModelBuildHook(() => calls.push('second')),
         );
 
-        const schema = new Schema<any, BaseMongoosePaginateModel<any>>(
+        const schema = new Schema<{ name?: string }, BaseMongoosePaginateModel<{ name?: string }>>(
             { name: String },
             {
                 autoCreate: false,
