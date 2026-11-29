@@ -40,8 +40,8 @@ importers:
         specifier: ^12.0.2
         version: 12.0.2(@antfu/eslint-config@10.0.0(@typescript-eslint/typescript-estree@8.74.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.46)(eslint-plugin-format@2.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@5.1.2))(@stylistic/eslint-plugin@5.10.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(tailwindcss@4.3.5)(ts-extras@3.0.0)(type-fest@6.0.3)(typescript@6.0.3)
       '@kikiutils/shared':
-        specifier: ^24.0.0
-        version: 24.0.0(date-fns@4.4.0)(decimal.js@10.6.0)(lru-cache@11.5.3)
+        specifier: ^24.0.1
+        version: 24.0.1(date-fns@4.4.0)(decimal.js@10.6.0)(lru-cache@11.5.3)
       '@kikiutils/tsconfigs':
         specifier: ^8.0.0
         version: 8.0.0
@@ -407,8 +407,8 @@ packages:
       '@typescript-eslint/parser':
         optional: true
 
-  '@kikiutils/shared@24.0.0':
-    resolution: {integrity: sha512-mSJ+Q+rGZ8Ft4Q2Vf2UcjuuloJb1qEjotD5k0sU1vMrijZlyuhpAcdMK7GJtvie5beRL5CR5RgjLPZF7qoPRug==}
+  '@kikiutils/shared@24.0.1':
+    resolution: {integrity: sha512-wWuSMyEzBVyg5PhW9Qa/JJezICQ6amL4VG4yk/5YQpGhHxYE+toZt9tprRFsoHt0KqGobj7hhJTglGqsB0pHyA==}
     engines: {node: '>=24.15.0'}
     peerDependencies:
       date-fns: ^4.4.0
@@ -3320,7 +3320,7 @@ snapshots:
       '@stylistic/eslint-plugin': 5.10.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
       '@typescript-eslint/parser': 8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
 
-  '@kikiutils/shared@24.0.0(date-fns@4.4.0)(decimal.js@10.6.0)(lru-cache@11.5.3)':
+  '@kikiutils/shared@24.0.1(date-fns@4.4.0)(decimal.js@10.6.0)(lru-cache@11.5.3)':
     dependencies:
       ts-extras: 3.0.0
       type-fest: 6.0.3
