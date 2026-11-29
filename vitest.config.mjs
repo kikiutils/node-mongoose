@@ -9,5 +9,8 @@ export default defineConfig({
                 'lcov',
             ],
         },
+        restoreMocks: true,
+        unstubEnvs: true,
+        unstubGlobals: true,
     },
 });

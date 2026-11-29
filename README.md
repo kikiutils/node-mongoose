@@ -41,7 +41,7 @@ setCustomMongooseOptions('defaultConnectionOptions', { maxPoolSize: 10 });
 [node-src]: https://img.shields.io/node/v/@kikiutils/mongoose?colorA=18181b&colorB=28cf8d&style=flat
 
 [codecov-href]: https://codecov.io/gh/kikiutils/node-mongoose
-[codecov-src]: https://codecov.io/gh/kikiutils/node-mongoose/graph/badge.svg?token=DM89MM6FPK
+[codecov-src]: https://codecov.io/gh/kikiutils/node-mongoose/graph/badge.svg
 
 [license-href]: https://github.com/kikiutils/node-mongoose/blob/main/LICENSE
 [license-src]: https://img.shields.io/github/license/kikiutils/node-mongoose?colorA=18181b&colorB=28cf8d&style=flat
