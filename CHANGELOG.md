@@ -1,5 +1,38 @@
 # Changelog
 
+## v10.0.1
+
+[compare changes](https://github.com/kikiutils/node-mongoose/compare/v10.0.0...v10.0.1)
+
+### 🩹 Fixes
+
+- Type parsed JSON and exports callback without any in scripts ([eb7fc35](https://github.com/kikiutils/node-mongoose/commit/eb7fc35))
+
+### 💅 Refactors
+
+- Replace explicit any with precise types ([c0bada2](https://github.com/kikiutils/node-mongoose/commit/c0bada2))
+
+### 📖 Documentation
+
+- Drop codecov token from README badge template ([09df1e6](https://github.com/kikiutils/node-mongoose/commit/09df1e6))
+
+### 🏡 Chore
+
+- Refine package keywords ([496eef4](https://github.com/kikiutils/node-mongoose/commit/496eef4))
+- Forbid devDependency imports in published files ([8a236af](https://github.com/kikiutils/node-mongoose/commit/8a236af))
+- Upgrade deps ([a1f0f6a](https://github.com/kikiutils/node-mongoose/commit/a1f0f6a))
+- Upgrade deps ([09871d8](https://github.com/kikiutils/node-mongoose/commit/09871d8))
+- Upgrade deps ([2d76528](https://github.com/kikiutils/node-mongoose/commit/2d76528))
+
+### ✅ Tests
+
+- Restore spies and unstub envs and globals between tests ([f9b38cc](https://github.com/kikiutils/node-mongoose/commit/f9b38cc))
+- Fix lint errors for @kikiutils/eslint-config v12 ([25ae24d](https://github.com/kikiutils/node-mongoose/commit/25ae24d))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v10.0.0
 
 [compare changes](https://github.com/kikiutils/node-mongoose/compare/v9.0.5...v10.0.0)
