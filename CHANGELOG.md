@@ -1,5 +1,22 @@
 # Changelog
 
+## v10.1.0
+
+[compare changes](https://github.com/kikiutils/node-mongoose/compare/v10.0.2...v10.1.0)
+
+### 🚀 Enhancements
+
+- **types:** Add AnyBaseMongoosePaginateModel and AnyMongooseModel ([8bbc28c](https://github.com/kikiutils/node-mongoose/commit/8bbc28c))
+
+### 🏡 Chore
+
+- Upgrade deps ([e41833b](https://github.com/kikiutils/node-mongoose/commit/e41833b))
+- Upgrade deps ([9a3292d](https://github.com/kikiutils/node-mongoose/commit/9a3292d))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v10.0.2
 
 [compare changes](https://github.com/kikiutils/node-mongoose/compare/v10.0.1...v10.0.2)
