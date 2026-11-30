@@ -12,6 +12,8 @@ import {
 } from 'vitest';
 
 import type {
+    AnyBaseMongoosePaginateModel,
+    AnyMongooseModel,
     BaseMongooseDocType,
     BaseMongooseHydratedDocument,
     BaseMongoosePaginateModel,
@@ -155,5 +157,27 @@ describe('assertion method types', () => {
         type Update = Parameters<BaseMongooseHydratedDocument<Doc>['assertUpdateSuccess']>[0];
         expectTypeOf<{ $set: { name: string } }>().toExtend<Update>();
         expectTypeOf<Parameters<BuiltModel['assertUpdateOneSuccess']>[0]>().toEqualTypeOf<QueryFilter<Doc>>();
+    });
+});
+
+describe('any-model types', () => {
+    interface Doc {
+        name: string;
+    }
+
+    interface Methods {
+        rename: (name: string) => void;
+    }
+
+    interface QueryHelpers {
+        byName: (name: string) => unknown;
+    }
+
+    type BuiltModel = BaseMongoosePaginateModel<Doc, Methods, QueryHelpers>;
+    type PlainModel = Model<Doc, QueryHelpers, Methods, { label: string }>;
+
+    it('should accept models with custom type parameters', () => {
+        expectTypeOf<BuiltModel>().toExtend<AnyBaseMongoosePaginateModel>();
+        expectTypeOf<PlainModel>().toExtend<AnyMongooseModel>();
     });
 });

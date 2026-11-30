@@ -1,5 +1,6 @@
 import type {
     HydratedDocument,
+    Model,
     QueryWithHelpers,
     Require_id,
     Types,
@@ -11,6 +12,19 @@ import type {
 } from '../plugins/assertions';
 
 import type { PaginateModel } from './paginate';
+
+/**
+ * Accepts every built model; Mongoose's model type parameters are invariant, so only `any` in each of them does. Its
+ * query methods return `any`: assign it to `BaseMongoosePaginateModel<unknown>` (no cast needed) for typed calls.
+ */
+// eslint-disable-next-line ts/no-explicit-any -- See above.
+export type AnyBaseMongoosePaginateModel = BaseMongoosePaginateModel<any, any, any>;
+
+/**
+ * Its query methods return `any`: assign it to `Model<unknown>` (no cast needed) for typed calls.
+ */
+// eslint-disable-next-line ts/no-explicit-any -- See `AnyBaseMongoosePaginateModel`.
+export type AnyMongooseModel = Model<any, any, any, any, any, any, any>;
 
 export type BaseMongooseDocType<
     T,
