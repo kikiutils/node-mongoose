@@ -5,7 +5,7 @@ import type {
     OptionGuard,
 } from './shared';
 import {
-    getEnumValues,
+    nativeEnumOption,
     SchemaBuilder,
     withMessage,
 } from './shared';
@@ -43,18 +43,7 @@ export class StringSchemaBuilder<
                 : Array<EnumValue<T, string>>;
         }
     > {
-        const enumValues = getEnumValues(values, 'string');
-        return this.with(
-            'enum',
-            {
-                enum: message === undefined
-                    ? enumValues
-                    : {
-                        message,
-                        values: enumValues,
-                    },
-            },
-        );
+        return this.with('enum', nativeEnumOption(values, 'string', message));
     }
 
     /**

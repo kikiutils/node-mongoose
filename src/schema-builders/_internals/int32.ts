@@ -7,8 +7,6 @@ import type {
     Validator,
 } from './shared';
 import {
-    createEnumValidator,
-    createLimitValidator,
     getEnumValues,
     SchemaBuilder,
 } from './shared';
@@ -25,7 +23,10 @@ type This<Props, Used extends string, Option extends string> =
   & Int32SchemaBuilder<Props, Used>
   & OptionGuard<Used, Option>;
 
-const compare = (value: number, limit: number) => value - limit;
+const defaultLimitMessages = {
+    max: 'Path `{PATH}` ({VALUE}) is more than maximum allowed value ({MAX}).',
+    min: 'Path `{PATH}` ({VALUE}) is less than minimum allowed value ({MIN}).',
+};
 
 /**
  * Mongoose has no `enum`, `min` or `max` for Int32, so these are added as validators.
@@ -35,22 +36,38 @@ export class Int32SchemaBuilder<
     Used extends string = never,
 > extends SchemaBuilder<'int32', Props, Used, number> {
     enum(this: This<Props, Used, 'enum'>, values: EnumInput<number>, message?: string): Next<Props, Used, 'enum'> {
-        return this.withValidator('enum', createEnumValidator(getEnumValues(values, 'number'), message));
+        return this.withValidator('enum', createEnumValidator(values, message));
     }
 
     max(this: This<Props, Used, 'max'>, value: number, message?: string): Next<Props, Used, 'max'> {
-        assertFiniteLimit('max', value);
-        return this.withValidator('max', createLimitValidator('max', value, compare, message));
+        return this.withValidator('max', createLimitValidator('max', value, message));
     }
 
     min(this: This<Props, Used, 'min'>, value: number, message?: string): Next<Props, Used, 'min'> {
-        assertFiniteLimit('min', value);
-        return this.withValidator('min', createLimitValidator('min', value, compare, message));
+        return this.withValidator('min', createLimitValidator('min', value, message));
     }
 }
 
-function assertFiniteLimit(type: 'max' | 'min', limit: number) {
+function createEnumValidator(input: EnumInput<number>, message = 'Path `{PATH}` (`{VALUE}`) is not a valid enum value.') {
+    const enumValues = getEnumValues(input, 'number');
+    const allowedValues = new Set(enumValues);
+    return {
+        enumValues,
+        message,
+        type: 'enum',
+        validator: (value: null | number | undefined) => value === null || value === undefined || allowedValues.has(value),
+    };
+}
+
+function createLimitValidator(type: 'max' | 'min', limit: number, message = defaultLimitMessages[type]) {
     if (!Number.isFinite(limit)) throw new RangeError(`Int32 ${type} limit must be finite`);
+    return {
+        message,
+        [type]: limit,
+        type,
+        validator: (value: null | number | undefined) => value === null || value === undefined
+          || (type === 'min' ? value - limit >= 0 : value - limit <= 0),
+    };
 }
 
 export function int32() {

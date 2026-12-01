@@ -89,11 +89,7 @@ export interface Validator<Value> {
     validator: ((value: null | undefined | Value) => boolean) | ((value: null | undefined | Value) => Promise<boolean>);
 }
 
-export const defaultEnumMessage = 'Path `{PATH}` (`{VALUE}`) is not a valid enum value.';
-export const defaultLimitMessages = {
-    max: 'Path `{PATH}` ({VALUE}) is more than maximum allowed value ({MAX}).',
-    min: 'Path `{PATH}` ({VALUE}) is less than minimum allowed value ({MIN}).',
-};
+const emptyOptions: ReadonlySet<string> = new Set();
 
 /**
  * Every call returns a new builder, so a partially configured builder can be reused. `Value` is what `default`
@@ -118,7 +114,7 @@ export abstract class SchemaBuilder<
     readonly #definition: Readonly<UnknownRecord>;
     readonly #used: ReadonlySet<string>;
 
-    constructor(definition: UnknownRecord, used: ReadonlySet<string> = new Set()) {
+    constructor(definition: UnknownRecord, used: ReadonlySet<string> = emptyOptions) {
         this.#definition = definition;
         this.#used = used;
     }
@@ -198,16 +194,14 @@ export abstract class SchemaBuilder<
         (conflictingOptions as Readonly<Record<string, readonly string[] | undefined>>)[option]
             ?.forEach((conflictingOption) => used.add(conflictingOption));
 
-        return Reflect.construct(
-            this.constructor,
-            [
-                {
-                    ...this.#definition,
-                    ...patch,
-                },
-                used,
-            ],
-        ) as Next;
+        const Builder = this.constructor as new (definition: UnknownRecord, used: ReadonlySet<string>) => Next;
+        return new Builder(
+            {
+                ...this.#definition,
+                ...patch,
+            },
+            used,
+        );
     }
 
     protected withValidator<Next>(option: string, validator: AnyValidator): Next {
@@ -233,41 +227,9 @@ export abstract class SchemaBuilder<
 function copyContainers(value: unknown): unknown {
     if (Array.isArray(value)) return value.map(copyContainers);
     if (value === null || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return value;
-    return Object.fromEntries(objectEntries(value).map(([key, item]) => [
-        key,
-        copyContainers(item),
-    ]));
-}
-
-export function createEnumValidator<Value>(
-    values: readonly Value[],
-    message = defaultEnumMessage,
-): Validator<Value> & { enumValues: Value[] } {
-    const allowedValues = new Set(values);
-    return {
-        enumValues: [...values],
-        message,
-        type: 'enum',
-        validator: (value) => value === null || value === undefined || allowedValues.has(value),
-    };
-}
-
-export function createLimitValidator<Value>(
-    type: 'max' | 'min',
-    limit: Value,
-    compare: (value: Value, limit: Value) => number,
-    message = defaultLimitMessages[type],
-): Partial<Record<'max' | 'min', Value>> & Validator<Value> {
-    return {
-        message,
-        [type]: limit,
-        type,
-        validator: (value) => {
-            if (value === null || value === undefined) return true;
-            const result = compare(value, limit);
-            return type === 'min' ? result >= 0 : result <= 0;
-        },
-    };
+    const entries = objectEntries(value as UnknownRecord);
+    for (const entry of entries) entry[1] = copyContainers(entry[1]);
+    return Object.fromEntries(entries);
 }
 
 export function getEnumValues<Value extends number | string>(
@@ -291,6 +253,22 @@ export function getEnumValues<Value extends number | string>(
     // Mongoose treats an empty enum as "no enum" and drops the validator.
     if (!values.length) throw new RangeError(`An enum needs at least one ${valueType} value`);
     return values;
+}
+
+export function nativeEnumOption<Value extends number | string>(
+    input: EnumInput<Value>,
+    valueType: 'number' | 'string',
+    message?: string,
+) {
+    const values = getEnumValues(input, valueType);
+    return {
+        enum: message === undefined
+            ? values
+            : {
+                message,
+                values,
+            },
+    };
 }
 
 export function withMessage<T, Message extends string | undefined>(
