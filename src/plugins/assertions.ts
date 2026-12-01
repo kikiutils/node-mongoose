@@ -95,7 +95,13 @@ export function mongooseAssertionsPlugin(schema: Schema) {
     schema.method(
         'assertUpdateSuccess',
         async function (update?: UpdateQuery<unknown> | UpdateWithAggregationPipeline, options?: null | QueryOptions) {
-            return await assertMongooseUpdateSuccess(this.updateOne(update, options));
+            const query = this.updateOne(update, options);
+            // Document#updateOne sets the filter in its own query pre hook, after document middleware.
+            query.pre(() => {
+                if (query.getFilter()._id === undefined) throw new Error('assertUpdateSuccess requires the document _id');
+            });
+
+            return await assertMongooseUpdateSuccess(query);
         },
     );
 

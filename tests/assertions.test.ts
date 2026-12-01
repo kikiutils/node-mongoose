@@ -235,11 +235,15 @@ describe('mongooseAssertionsPlugin', () => {
             .toThrow('Update was not acknowledged');
     });
 
-    it('should reject conditional updates on documents loaded without _id', async ({ expect }) => {
+    it('should reject document updates when _id is projected out', async ({ expect }) => {
         const TestModel = createModel();
         vi.spyOn(TestModel.collection, 'findOne').mockResolvedValue({ name: 'a' });
         const updateOne = vi.spyOn(TestModel.collection, 'updateOne');
         const document = await TestModel.findOne().select('-_id');
+
+        await expect(document!.assertUpdateSuccess({ $set: { name: 'b' } }, { ignoreUndefined: true }))
+            .rejects
+            .toThrow('assertUpdateSuccess requires the document _id');
 
         await expect(document!.updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } })).rejects.toThrow('requires the document _id');
         expect(updateOne).not.toHaveBeenCalled();
@@ -283,5 +287,18 @@ describe('mongooseAssertionsPlugin', () => {
 
         updateOne.mockResolvedValue(updateResult({ modifiedCount: 0 }));
         await expect(document.assertUpdateSuccess({ $set: { name: 'b' } })).rejects.toThrow('but modified 0');
+    });
+
+    it('should update a document with a numeric zero _id', async ({ expect }) => {
+        type NumericIdDoc = TestDoc & { _id: number };
+        const schema = new Schema<NumericIdDoc, BaseMongoosePaginateModel<NumericIdDoc>>({
+            _id: Number,
+            name: String,
+        });
+
+        const TestModel = buildMongooseModel('assertions', `Assertions${modelIndex++}`, schema, { connection });
+        const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
+        await new TestModel({ _id: 0 }).assertUpdateSuccess({ $set: { name: 'b' } });
+        expect(updateOne.mock.calls[0]?.[0]).toEqual({ _id: 0 });
     });
 });
