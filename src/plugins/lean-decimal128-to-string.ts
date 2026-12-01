@@ -8,9 +8,11 @@ import {
     objectKeys,
     objectValues,
 } from 'ts-extras';
-import type { UnknownRecord } from 'type-fest';
 
-import { decimal128ToPlainString } from '../_internals';
+import {
+    decimal128ToPlainString,
+    isNonNullObject,
+} from '../_internals';
 
 declare module 'mongoose' {
     interface LeanOptions {
@@ -24,8 +26,6 @@ export interface MongooseLeanDecimal128ToStringPluginOptions {
 
 const conversionPathsCache = new WeakMap<Schema, Array<[pathSegments: string[], schemaType: SchemaType]>>();
 const registeredSchemas = new WeakSet<Schema>();
-
-const isNonNullObject = (value: unknown): value is UnknownRecord => value !== null && typeof value === 'object';
 
 function canContainMarkedDecimal128(schemaType: SchemaType): boolean {
     // Subdocument schemas are filtered by their own cached paths when converted.
@@ -56,8 +56,8 @@ function convertPath(value: unknown, pathSegments: string[], index: number, sche
     }
 
     if (!isNonNullObject(value)) return;
-    const key = pathSegments[index];
-    if (key === undefined || !objectHasOwn(value, key)) return;
+    const key = pathSegments[index]!;
+    if (!objectHasOwn(value, key)) return;
     if (index < pathSegments.length - 1) convertPath(value[key], pathSegments, index + 1, schemaType);
     else value[key] = convertValue(value[key], schemaType);
 }
@@ -131,11 +131,8 @@ export function mongooseLeanDecimal128ToStringPlugin(
     function convertResult(query: Query<unknown, unknown>, result: unknown) {
         const leanOptions = query.mongooseOptions().lean;
         if (!leanOptions) return result;
-        const conversionEnabled = typeof leanOptions === 'object'
-            ? leanOptions.decimal128ToString ?? pluginOptions?.enabledByDefault ?? true
-            : pluginOptions?.enabledByDefault ?? true;
-
-        if (!conversionEnabled) return result;
+        const enabled = typeof leanOptions === 'object' ? leanOptions.decimal128ToString : undefined;
+        if (!(enabled ?? pluginOptions?.enabledByDefault ?? true)) return result;
         const document = query.getOptions().includeResultMetadata && isNonNullObject(result) ? result.value : result;
         const querySchema = query.model.schema;
         if (Array.isArray(document)) document.forEach((value) => convertDocument(querySchema, value));

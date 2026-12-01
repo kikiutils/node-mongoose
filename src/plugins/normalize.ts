@@ -1,8 +1,6 @@
-import {
-    get as getProp,
-    set as setProp,
-    unset as unsetProp,
-} from 'es-toolkit/compat';
+import getProp from 'es-toolkit/compat/get';
+import setProp from 'es-toolkit/compat/set';
+import unsetProp from 'es-toolkit/compat/unset';
 import {
     Model,
     Schema,
@@ -19,7 +17,10 @@ import {
 } from 'ts-extras';
 import type { UnknownRecord } from 'type-fest';
 
-import { decimal128ToPlainString } from '../_internals';
+import {
+    decimal128ToPlainString,
+    isNonNullObject,
+} from '../_internals';
 
 type DiscriminatorFunction = (name: unknown, schema: unknown, ...args: unknown[]) => unknown;
 type DiscriminatorMap = Record<string, { schema: Schema }>;
@@ -32,8 +33,6 @@ interface NormalizedPaths {
 const normalizedPathsCache = new WeakMap<Schema, NormalizedPaths>();
 const normalizeTransforms = new WeakSet<object>();
 const registeredSchemas = new WeakSet<Schema>();
-
-const isNonNullObject = (value: unknown): value is UnknownRecord => value !== null && typeof value === 'object';
 
 function containsDecimal128(schemaType: SchemaType): boolean {
     if (schemaType.instance === 'Decimal128') return true;
@@ -58,22 +57,15 @@ function decimal128ToString(value: unknown, schemaType: SchemaType): unknown {
     if (Array.isArray(value)) return value.map((item) => decimal128ToString(item, embeddedSchemaType));
     if (schemaType.instance !== 'Map') return value;
     if (value instanceof Map) {
-        return new Map(Array.from(
-            value,
-            ([key, item]) => [
-                key,
-                decimal128ToString(item, embeddedSchemaType),
-            ],
-        ));
+        const converted = new Map();
+        for (const [key, item] of value) converted.set(key, decimal128ToString(item, embeddedSchemaType));
+        return converted;
     }
 
     if (isNonNullObject(value)) {
-        return objectFromEntries(
-            objectEntries(value).map(([key, item]) => [
-                key,
-                decimal128ToString(item, embeddedSchemaType),
-            ]),
-        );
+        const entries = objectEntries(value);
+        for (const entry of entries) entry[1] = decimal128ToString(entry[1], embeddedSchemaType);
+        return objectFromEntries(entries);
     }
 
     return value;
@@ -131,7 +123,8 @@ export function mongooseNormalizePlugin(schema: Schema) {
     }
 
     const childSchemas = new Set<Schema>(schema.childSchemas.map(({ schema: child }) => child));
-    objectValues(schema.discriminators ?? {}).forEach((child) => childSchemas.add(child));
+    const discriminators = schema.discriminators;
+    if (discriminators) objectValues(discriminators).forEach((child) => childSchemas.add(child));
     for (const pathSchemaType of objectValues(schema.paths)) {
         // `childSchemas` omits subdocuments nested in arrays of arrays or maps of arrays.
         let schemaType: SchemaType | undefined = pathSchemaType;
@@ -150,7 +143,8 @@ export function mongooseNormalizePlugin(schema: Schema) {
 
             // Embedded discriminators live on the path's constructor; `schema.discriminators` is keyed by name only,
             // so paths sharing a schema overwrite each other there.
-            objectValues(embedded.Constructor?.discriminators ?? {}).forEach((child) => childSchemas.add(child.schema));
+            const embeddedDiscriminators = embedded.Constructor?.discriminators;
+            if (embeddedDiscriminators) objectValues(embeddedDiscriminators).forEach((child) => childSchemas.add(child.schema));
             schemaType = schemaType.getEmbeddedSchemaType();
         }
     }

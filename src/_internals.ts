@@ -1,4 +1,5 @@
 import type { Connection } from 'mongoose';
+import type { UnknownRecord } from 'type-fest';
 
 import type {
     BeforeMongooseModelBuildHook,
@@ -8,6 +9,8 @@ import type {
 export const beforeModelBuildHooks: BeforeMongooseModelBuildHook[] = [];
 export const customMongooseOptions: CustomMongooseOptions = {};
 export const mongooseConnectionState: { defaultConnection?: Connection } = {};
+
+export const isNonNullObject = (value: unknown): value is UnknownRecord => value !== null && typeof value === 'object';
 
 const exponentNotationPattern = /^([-+]?)(\d+)(?:\.(\d+))?e([-+]\d+)$/i;
 
