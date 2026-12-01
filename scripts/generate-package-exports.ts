@@ -67,8 +67,7 @@ export const generatePackageExports: CustomExports = async (exports, { chunks })
     for (const directory of wildcardDirectories) generatedExports[`./${directory}/*`] = createExportTarget(`${directory}/*`);
     for (const [subpath, moduleName] of entryModulesBySubpath) {
         const directory = getTopLevelDirectory(subpath);
-        const coveredByWildcard = directory !== undefined
-          && wildcardDirectories.has(directory)
+        const coveredByWildcard = directory
           && subpath === moduleName
           && isTypesOnly(subpath) === isTypesOnly(`${directory}/*`);
 
@@ -130,12 +129,7 @@ async function verifyExports(
     entryModulesBySubpath: Map<string, string>,
     modules: Set<string>,
 ) {
-    const subpaths = [
-        ...new Set([
-            ...entryModulesBySubpath.keys(),
-            ...modules,
-        ]),
-    ];
+    const subpaths = [...new Set(entryModulesBySubpath.keys()).union(modules)];
 
     const directory = await mkdtemp(join(tmpdir(), `${probePackageName}-`));
     try {
