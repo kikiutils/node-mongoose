@@ -2,12 +2,11 @@ import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
 import {
     connection,
     deleteModel,
+    mongo,
+    Mongoose,
     Schema,
 } from 'mongoose';
-import type {
-    mongo,
-    SchemaOptions,
-} from 'mongoose';
+import type { SchemaOptions } from 'mongoose';
 import {
     afterEach,
     describe,
@@ -26,7 +25,7 @@ interface TestDoc {
 
 let modelIndex = 0;
 
-function createModel(timestamps?: SchemaOptions['timestamps']) {
+function createModel(timestamps?: SchemaOptions['timestamps'], modelConnection = connection) {
     const schema = new Schema<TestDoc, BaseMongoosePaginateModel<TestDoc>>(
         { name: String },
         {
@@ -37,7 +36,7 @@ function createModel(timestamps?: SchemaOptions['timestamps']) {
         },
     );
 
-    return buildMongooseModel('assertions', `Assertions${modelIndex++}`, schema, { connection });
+    return buildMongooseModel('assertions', `Assertions${modelIndex++}`, schema, { connection: modelConnection });
 }
 
 function updateResult(result: Partial<mongo.UpdateResult> = {}): mongo.UpdateResult {
@@ -51,36 +50,55 @@ function updateResult(result: Partial<mongo.UpdateResult> = {}): mongo.UpdateRes
     };
 }
 
+afterEach(() => deleteModel(/^Assertions/));
+
 describe('assertMongooseUpdateSuccess', () => {
-    it('should pass when at least the expected number of documents was modified', async ({ expect }) => {
-        await expect(assertMongooseUpdateSuccess(Promise.resolve(updateResult()))).resolves.toBeUndefined();
-        await expect(assertMongooseUpdateSuccess(Promise.resolve(updateResult({ modifiedCount: 3 })), 2))
-            .resolves
-            .toBeUndefined();
+    it.for([
+        {
+            minimum: undefined,
+            result: updateResult(),
+        },
+        {
+            minimum: 2,
+            result: updateResult({ modifiedCount: 3 }),
+        },
+        {
+            minimum: undefined,
+            result: updateResult({
+                matchedCount: 0,
+                modifiedCount: 0,
+                upsertedCount: 1,
+            }),
+        },
+    ])('should count modified and upserted documents toward a minimum of $minimum ($result)', async ({ minimum, result }, { expect }) => {
+        await expect(assertMongooseUpdateSuccess(Promise.resolve(result), minimum)).resolves.toBeUndefined();
     });
 
-    it('should count an upserted document as modified', async ({ expect }) => {
-        const result = updateResult({
-            matchedCount: 0,
-            modifiedCount: 0,
-            upsertedCount: 1,
-        });
-
-        await expect(assertMongooseUpdateSuccess(Promise.resolve(result))).resolves.toBeUndefined();
-    });
-
-    it('should reject unacknowledged or insufficient updates', async ({ expect }) => {
-        await expect(assertMongooseUpdateSuccess(Promise.resolve(updateResult({ acknowledged: false }))))
-            .rejects
-            .toThrow('Update was not acknowledged');
-
-        await expect(assertMongooseUpdateSuccess(Promise.resolve(updateResult({ modifiedCount: 0 }))))
-            .rejects
-            .toThrow('Expected to modify at least 1 document(s), but modified 0');
-
-        await expect(assertMongooseUpdateSuccess(Promise.resolve(updateResult()), 2))
-            .rejects
-            .toThrow('Expected to modify at least 2 document(s), but modified 1');
+    it.for([
+        {
+            expected: 'Update was not acknowledged',
+            minimum: undefined,
+            result: updateResult({ acknowledged: false }),
+        },
+        {
+            expected: 'Expected to modify at least 1 document(s), but modified 0',
+            minimum: undefined,
+            result: updateResult({ modifiedCount: 0 }),
+        },
+        {
+            expected: 'Expected to modify at least 2 document(s), but modified 1',
+            minimum: 2,
+            result: updateResult(),
+        },
+    ])('should reject the update with "$expected"', async (
+        {
+            expected,
+            minimum,
+            result,
+        },
+        { expect },
+    ) => {
+        await expect(assertMongooseUpdateSuccess(Promise.resolve(result), minimum)).rejects.toThrow(expected);
     });
 
     it.for([
@@ -116,19 +134,16 @@ describe('assertMongooseUpdateSuccess', () => {
             1n,
             TypeError,
         ],
-    ] as const)('should reject minModifiedCount=%s with %o before awaiting', async ([count, ErrorClass], { expect }) => {
-        const then = vi.fn<(...args: unknown[]) => never>();
-        await expect(assertMongooseUpdateSuccess({ then }, count as number)).rejects.toThrow(ErrorClass);
-        expect(then).not.toHaveBeenCalled();
+    ] as const)('should reject minModifiedCount=%s with %o before executing the update', async ([count, ErrorClass], { expect }) => {
+        const TestModel = createModel();
+        const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
+        const query = TestModel.updateOne({}, { $set: { name: 'b' } });
+        await expect(assertMongooseUpdateSuccess(query, count as number)).rejects.toThrow(ErrorClass);
+        expect(updateOne).not.toHaveBeenCalled();
     });
 });
 
 describe('mongooseAssertionsPlugin', () => {
-    afterEach(() => {
-        vi.restoreAllMocks();
-        deleteModel(/^Assertions/);
-    });
-
     it('should assert a single-document update with updateOne', async ({ expect }) => {
         const TestModel = createModel();
         const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
@@ -188,6 +203,10 @@ describe('mongooseAssertionsPlugin', () => {
             timestamps: { createdAt: 'created' },
         },
         {
+            path: 'updatedAt',
+            timestamps: { updatedAt: true },
+        },
+        {
             path: 'modifiedAt',
             timestamps: { updatedAt: 'modifiedAt' },
         },
@@ -216,6 +235,7 @@ describe('mongooseAssertionsPlugin', () => {
     });
 
     it.for([
+        false,
         { updatedAt: false },
         { updatedAt: '' },
     ])('should reject conditional updates on schemas without an updatedAt timestamp (%j)', async (timestamps, { expect }) => {
@@ -252,29 +272,32 @@ describe('mongooseAssertionsPlugin', () => {
     it('should run conditional updates in the document session unless one is given', async ({ expect }) => {
         const TestModel = createModel();
         const document = new TestModel({ name: 'a' });
-        const documentSession = { id: 'document' } as unknown as mongo.ClientSession;
-        const givenSession = { id: 'given' } as unknown as mongo.ClientSession;
-        vi.spyOn(document, '$session').mockReturnValue(documentSession);
-        const updateOne = vi.spyOn(TestModel, 'updateOne').mockResolvedValue(updateResult());
+        await using client = new mongo.MongoClient('mongodb://localhost');
+        await using documentSession = client.startSession();
+        await using givenSession = client.startSession();
+        document.$session(documentSession);
+        const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
 
         await document.updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } });
         await document.updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } }, { session: givenSession });
         await document.updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } }, { session: null });
 
-        expect(updateOne.mock.calls.map(([, , options]) => options)).toEqual([
-            { session: documentSession },
-            { session: givenSession },
-            { session: null },
-        ]);
+        expect(updateOne.mock.calls[0]?.[2]?.session).toBe(documentSession);
+        expect(updateOne.mock.calls[1]?.[2]?.session).toBe(givenSession);
+        expect(updateOne.mock.calls[2]?.[2]?.session).toBeNull();
     });
 
-    it('should leave the session to Mongoose when neither the document nor the options have one', async ({ expect }) => {
-        const TestModel = createModel();
-        const updateOne = vi.spyOn(TestModel, 'updateOne').mockResolvedValue(updateResult());
+    it('should inherit the ambient transaction when neither the document nor the options have a session', async ({ expect }) => {
+        await using client = new mongo.MongoClient('mongodb://localhost');
+        const db = new Mongoose({ transactionAsyncLocalStorage: true }).connection;
+        vi.spyOn(db, 'startSession').mockImplementation(async () => client.startSession());
+        const TestModel = createModel(undefined, db);
+        const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
 
-        await new TestModel({ name: 'a' }).updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } });
-
-        expect(updateOne.mock.calls[0]?.[2]).toBeUndefined();
+        await db.transaction(async (session) => {
+            await new TestModel({ name: 'a' }).updateIfUnmodified(new EnhancedDate(), { $set: { name: 'b' } });
+            expect(updateOne.mock.calls[0]?.[2]?.session).toBe(session);
+        });
     });
 
     it('should update the document by its _id and reject unmodified updates', async ({ expect }) => {

@@ -44,12 +44,15 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
     });
 
     it('should convert only marked paths without running getters', async ({ expect }) => {
-        const getter = vi.fn((value) => `getter:${value}`);
+        const getterInputs: string[] = [];
         const schema = new Schema({
             amount: marked(),
             raw: Schema.Types.Decimal128,
             text: {
-                get: getter,
+                get(value: string) {
+                    getterInputs.push(value);
+                    return `getter:${value}`;
+                },
                 type: String,
             },
         });
@@ -70,7 +73,7 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
             text: 'original',
         });
 
-        expect(getter).not.toHaveBeenCalled();
+        expect(getterInputs).toEqual([]);
     });
 
     it('should handle nested schemas, dotted paths, arrays, maps and nullish/projected values', async ({ expect }) => {
@@ -162,6 +165,27 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
         expect(result?.children?.[2]).not.toHaveProperty('amount');
     });
 
+    it('should convert a dotted path in documents that stored its parent as an array', async ({ expect }) => {
+        const schema = new Schema({ price: { amount: marked() } });
+        schema.plugin(mongooseLeanDecimal128ToStringPlugin);
+        const TestModel = createModel(schema);
+        vi.spyOn(TestModel.collection, 'findOne').mockResolvedValue({
+            price: [
+                null,
+                {},
+                { amount: decimal() },
+            ],
+        });
+
+        expect(await TestModel.findOne().lean()).toEqual({
+            price: [
+                null,
+                {},
+                { amount: '12.34' },
+            ],
+        });
+    });
+
     it('should support find results and streaming cursors', async ({ expect }) => {
         const schema = new Schema({ amount: marked() });
         schema.plugin(mongooseLeanDecimal128ToStringPlugin);
@@ -199,7 +223,7 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
     it('should allow defaults and query overrides without converting hydrated documents', async ({ expect }) => {
         const schema = new Schema({ amount: marked() });
         schema.plugin(mongooseLeanDecimal128ToStringPlugin, { enabledByDefault: false });
-        schema.plugin(mongooseLeanDecimal128ToStringPlugin); // First registration wins.
+        schema.plugin(mongooseLeanDecimal128ToStringPlugin);
         const TestModel = createModel(schema);
         vi.spyOn(TestModel.collection, 'findOne').mockImplementation(async () => ({ amount: decimal() }));
         expect((await TestModel.findOne().lean())?.amount).toBeInstanceOf(Types.Decimal128);
@@ -325,9 +349,34 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
             });
 
             it.for([
-                true,
-                false,
-            ])('should coexist with mongoose-lean-getters (getters=%s)', async (getters, { expect }) => {
+                {
+                    converted: true,
+                    decimal128ToString: undefined,
+                    getters: true,
+                },
+                {
+                    converted: true,
+                    decimal128ToString: undefined,
+                    getters: false,
+                },
+                {
+                    converted: true,
+                    decimal128ToString: false,
+                    getters: true,
+                },
+                {
+                    converted: false,
+                    decimal128ToString: false,
+                    getters: false,
+                },
+            ])('should apply lean options (decimal128ToString=$decimal128ToString, getters=$getters)', async (
+                {
+                    converted,
+                    decimal128ToString,
+                    getters,
+                },
+                { expect },
+            ) => {
                 const schema = new Schema({ amount: marked() });
                 if (ownFirst) schema.plugin(mongooseLeanDecimal128ToStringPlugin);
                 schema.plugin(mongooseLeanGetters, { defaultLeanOptions: { getters: true } });
@@ -337,21 +386,21 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
                     async () => ({ amount: decimal() }),
                 );
 
-                expect((await TestModel.findOne().lean({ getters }))?.amount).toBe('12.34');
+                const options = {
+                    decimal128ToString,
+                    getters,
+                };
+
+                const one = await TestModel.findOne().lean(options);
                 mockFind(TestModel, [{ amount: decimal() }]);
-                expect(await TestModel.find().lean({ getters })).toMatchObject([{ amount: '12.34' }]);
-                const disabled = await TestModel.findOne().lean({
-                    decimal128ToString: false,
-                    getters: false,
-                });
-
-                expect(disabled?.amount).toBeInstanceOf(Types.Decimal128);
-                const externalOnly = await TestModel.findOne().lean({
-                    decimal128ToString: false,
-                    getters: true,
-                });
-
-                expect(externalOnly?.amount).toBe('12.34');
+                const many = await TestModel.find().lean(options);
+                for (const value of [
+                    one?.amount,
+                    many[0]?.amount,
+                ]) {
+                    if (converted) expect(value).toBe('12.34');
+                    else expect(value).toBeInstanceOf(Types.Decimal128);
+                }
             });
         },
     );

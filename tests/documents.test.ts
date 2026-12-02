@@ -1,4 +1,7 @@
+import { createRequire } from 'node:module';
+
 import { Types } from 'mongoose';
+import type { mongo } from 'mongoose';
 import {
     describe,
     expectTypeOf,
@@ -22,24 +25,32 @@ describe('getMongooseDocumentId', () => {
             value: id,
         },
         {
-            expected: undefined,
-            name: 'ObjectId from another bson copy',
-            value: Object.assign(
-                Object.create(null) as object,
-                {
-                    _bsontype: 'ObjectId',
-                    toHexString: () => id.toHexString(),
-                },
-            ) as Types.ObjectId,
+            expected: id.toHexString(),
+            name: 'string',
+            value: id.toHexString(),
         },
     ])('should return the id of a $name', ({ expected, value }, { expect }) => {
-        expect(getMongooseDocumentId(value)).toBe(expected ?? value);
+        expect(getMongooseDocumentId(value)).toBe(expected);
     });
 
-    it('should return a string id unchanged and type each input precisely', ({ expect }) => {
-        const hex = id.toHexString();
-        expect(getMongooseDocumentId(hex)).toBe(hex);
-        expectTypeOf(getMongooseDocumentId(hex)).toEqualTypeOf<string>();
+    it('should recognize an ObjectId from a separate BSON module instance', ({ expect }) => {
+        const driver = createRequire(import.meta.resolve('mongoose')).resolve('mongodb');
+        const require = createRequire(driver);
+        const bson = require.resolve('bson');
+        const cached = require.cache[bson];
+        delete require.cache[bson];
+        try {
+            const { ObjectId } = require(bson) as typeof mongo.BSON;
+            const foreignId = new ObjectId();
+            expect(foreignId).not.toBeInstanceOf(Types.ObjectId);
+            expect(getMongooseDocumentId(foreignId)).toBe(foreignId);
+        } finally {
+            require.cache[bson] = cached;
+        }
+    });
+
+    it('should infer the id type from strings, documents and unions', () => {
+        expectTypeOf(getMongooseDocumentId(id.toHexString())).toEqualTypeOf<string>();
         expectTypeOf(getMongooseDocumentId({ _id: 1 })).toEqualTypeOf<number>();
         const idOrDocument = id as Types.ObjectId | { _id: Types.ObjectId };
         expectTypeOf(getMongooseDocumentId(idOrDocument)).toEqualTypeOf<Types.ObjectId>();

@@ -14,7 +14,6 @@ import {
     afterEach,
     describe,
     it,
-    vi,
 } from 'vitest';
 import type { ExpectStatic } from 'vitest';
 
@@ -229,8 +228,19 @@ describe('mongooseNormalizePlugin', () => {
     });
 
     it('should not rewrap shared child schemas', ({ expect }) => {
-        const originalTransform = vi.fn((_doc: unknown, ret: UnknownRecord) => ret);
-        const child = new Schema({}, { toJSON: { transform: originalTransform } });
+        let transforms = 0;
+        const child = new Schema(
+            {},
+            {
+                toJSON: {
+                    transform(_doc, ret) {
+                        transforms++;
+                        return ret;
+                    },
+                },
+            },
+        );
+
         child.plugin(mongooseNormalizePlugin);
         const schema = new Schema({
             left: child,
@@ -240,17 +250,20 @@ describe('mongooseNormalizePlugin', () => {
         schema.plugin(mongooseNormalizePlugin);
         schema.plugin(mongooseNormalizePlugin);
         const TestModel = model('NormalizeSharedChildren', schema);
-        const result = new TestModel({
-            left: {},
-            right: {},
-        }).toJSON<{
-            left?: NormalizedLeaf;
-            right?: NormalizedLeaf;
-        }>();
+        const leftId = new Types.ObjectId();
+        const rightId = new Types.ObjectId();
+        const doc = new TestModel({
+            left: { _id: leftId },
+            right: { _id: rightId },
+        });
 
-        expect(typeof result.left?.id).toBe('string');
-        expect(typeof result.right?.id).toBe('string');
-        expect(originalTransform).toHaveBeenCalledTimes(2);
+        expect(doc.toJSON()).toEqual({
+            id: doc._id.toHexString(),
+            left: { id: leftId.toHexString() },
+            right: { id: rightId.toHexString() },
+        });
+
+        expect(transforms).toBe(2);
     });
 
     it('should reject toJSON option changes after registration', ({ expect }) => {
@@ -258,7 +271,10 @@ describe('mongooseNormalizePlugin', () => {
         schema.plugin(mongooseNormalizePlugin);
 
         expect(() => schema.set('toJSON', { virtuals: true })).toThrow('toJSON options cannot be changed');
-        expect(() => schema.set('toObject', { virtuals: true })).not.toThrow();
+        schema.set('toObject', { virtuals: true });
+        const TestModel = model('NormalizeToObjectOptions', schema);
+        const doc = new TestModel();
+        expect(doc.toObject()).toHaveProperty('id', doc._id.toHexString());
     });
 
     it('should resolve the schema even when a data field is named schema', ({ expect }) => {
@@ -372,6 +388,30 @@ describe('mongooseNormalizePlugin', () => {
             id: doc._id.toHexString(),
             meta: {},
             name: 'name',
+        });
+    });
+
+    it('should preserve a numeric zero id and a null map while leaving an absent decimal unset', ({ expect }) => {
+        const schema = new Schema(
+            {
+                _id: Number,
+                amount: Schema.Types.Decimal128,
+                prices: {
+                    of: Schema.Types.Decimal128,
+                    type: Map,
+                },
+            },
+            { versionKey: false },
+        );
+
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeOptionalDecimal', schema);
+        expect(new TestModel({
+            _id: 0,
+            prices: null,
+        }).toJSON()).toEqual({
+            id: 0,
+            prices: null,
         });
     });
 

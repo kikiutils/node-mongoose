@@ -1,4 +1,7 @@
-import mongoose, { Schema } from 'mongoose';
+import mongoose, {
+    mongo,
+    Schema,
+} from 'mongoose';
 import type { Connection } from 'mongoose';
 import {
     afterEach,
@@ -106,15 +109,15 @@ describe('default connection', () => {
         expect(model.schema.get('versionKey')).toBe(false);
     });
 
-    it('should reject setting or clearing connection options after creation', async ({ expect }) => {
+    it.for([
+        { maxPoolSize: 20 },
+        undefined,
+    ])('should reject setting connection options to %j after creation', async (options, { expect }) => {
         const { setCustomMongooseOptions } = await import('../src/options');
         const { getDefaultMongooseConnection } = await import('../src/connection');
         getDefaultMongooseConnection();
 
-        expect(() => setCustomMongooseOptions('defaultConnectionOptions', { maxPoolSize: 20 }))
-            .toThrow('Default connection options must be set before the default connection is created.');
-
-        expect(() => setCustomMongooseOptions('defaultConnectionOptions', undefined))
+        expect(() => setCustomMongooseOptions('defaultConnectionOptions', options))
             .toThrow('Default connection options must be set before the default connection is created.');
     });
 
@@ -148,6 +151,15 @@ describe('default connection', () => {
         expect(original.db).toBe(connection);
         expect(copy.db).toBe(connection);
         expect(mongoose.createConnection).toHaveBeenCalledTimes(1);
+    });
+
+    it('should start a transaction on the default connection when options are omitted', async ({ expect }) => {
+        const { withMongooseTransaction } = await import('../src/transaction');
+        await using client = new mongo.MongoClient(defaultUri);
+        vi.spyOn(connection, 'startSession').mockImplementation(async () => client.startSession());
+
+        expect(await withMongooseTransaction(async (session) => session.inTransaction())).toBe(true);
+        expect(mongoose.createConnection).toHaveBeenCalledExactlyOnceWith(defaultUri, undefined);
     });
 
     it('should not initialize or lock default options when an explicit connection is used', async ({ expect }) => {

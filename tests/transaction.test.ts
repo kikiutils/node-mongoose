@@ -1,9 +1,10 @@
-import type {
-    ClientSession,
-    Connection,
+import {
+    mongo,
+    Mongoose,
 } from 'mongoose';
 import {
     describe,
+    expectTypeOf,
     it,
     vi,
 } from 'vitest';
@@ -11,39 +12,39 @@ import {
 import { withMongooseTransaction } from '../src/transaction';
 
 describe('withMongooseTransaction', () => {
-    it('should join a given session without starting a transaction', async ({ expect }) => {
-        const session = {} as ClientSession;
-        const connection = { transaction: vi.fn<Connection['transaction']>() } as unknown as Connection;
-        const fn = vi.fn(async () => 'result');
-
-        await expect(withMongooseTransaction(
-            fn,
-            {
-                connection,
-                session,
+    it.for([
+        true,
+        false,
+    ])('should reuse a given session with inTransaction=%s', async (active, { expect }) => {
+        await using client = new mongo.MongoClient('mongodb://localhost');
+        await using session = client.startSession();
+        if (active) session.startTransaction();
+        const result = withMongooseTransaction(
+            async (current) => {
+                expect(current.inTransaction()).toBe(active);
+                return current;
             },
-        )).resolves.toBe('result');
+            { session },
+        );
 
-        expect(fn).toHaveBeenCalledExactlyOnceWith(session);
-        expect(connection.transaction).not.toHaveBeenCalled();
+        expectTypeOf(result).resolves.toEqualTypeOf<mongo.ClientSession>();
+        expect(await result).toBe(session);
+        expect(session.inTransaction()).toBe(active);
     });
 
     it('should start a transaction on the connection without a session', async ({ expect }) => {
-        const session = {} as ClientSession;
-        const transaction = vi.fn(async (fn: (session: ClientSession) => Promise<unknown>) => await fn(session));
-        const connection = { transaction } as unknown as Connection;
+        await using client = new mongo.MongoClient('mongodb://localhost');
+        const connection = new Mongoose().connection;
+        vi.spyOn(connection, 'startSession').mockImplementation(async () => client.startSession());
 
-        const fn = vi.fn(async () => 'result');
-
-        await expect(withMongooseTransaction(
-            fn,
+        const result = await withMongooseTransaction(
+            async (session) => session.inTransaction(),
             {
                 connection,
                 session: null,
             },
-        )).resolves.toBe('result');
+        );
 
-        expect(connection.transaction).toHaveBeenCalledOnce();
-        expect(fn).toHaveBeenCalledExactlyOnceWith(session);
+        expect(result).toBe(true);
     });
 });

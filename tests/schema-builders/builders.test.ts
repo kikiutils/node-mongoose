@@ -1,3 +1,4 @@
+import { Decimal } from 'decimal.js';
 import {
     deleteModel,
     model,
@@ -134,6 +135,8 @@ describe('schema builders', () => {
 
         // @ts-expect-error Each option can be set once.
         expect(() => trimmed.trim()).toThrow('\'trim\' is already set or conflicts with another option');
+        // @ts-expect-error Common options also reject repeated calls.
+        expect(() => s.boolean().unique().unique()).toThrow('\'unique\' is already set');
         // @ts-expect-error `length` sets `maxlength`.
         expect(() => withLength.maxlength(9)).toThrow('\'maxlength\' is already set');
         // @ts-expect-error `maxlength` conflicts with `length`.
@@ -377,6 +380,17 @@ describe('schema builders', () => {
                 value: 1.239,
             },
             {
+                expected: '0.00',
+                places: 2,
+                value: 0,
+            },
+            {
+                expected: '9007199254740993.13',
+                places: 2,
+                rounding: Decimal.ROUND_HALF_UP,
+                value: new Decimal('9007199254740993.125'),
+            },
+            {
                 expected: undefined,
                 places: undefined,
                 value: null,
@@ -385,11 +399,12 @@ describe('schema builders', () => {
             {
                 expected,
                 places,
+                rounding,
                 value,
             },
             { expect },
         ) => {
-            expect(s.decimal128().toFixedOnSet(places).optional().set(value)).toBe(expected);
+            expect(s.decimal128().toFixedOnSet(places, rounding).optional().set(value)).toBe(expected);
         });
 
         it('should store the rounded value and read it back as a string through Mongoose', ({ expect }) => {
@@ -446,19 +461,12 @@ describe('schema builders', () => {
             expectTypeOf(s.number().enum(NumericStatus).optional().enum)
                 .toEqualTypeOf<Array<NumericStatus.Active | NumericStatus.Inactive>>();
 
-            // Checked by the type checker only; the calls would throw or build invalid definitions at runtime.
-            function checkRejectedInputs() {
-                // @ts-expect-error Defaults must match the value type.
-                s.string().default(1);
-                // @ts-expect-error Enum values must match the value type.
-                s.int32().enum(['1']);
-                // @ts-expect-error Each common option can be set once.
-                s.boolean().unique().unique();
-                // @ts-expect-error Validators receive the cast value.
-                s.int32().validate((value: string) => value === '1');
-            }
-
-            expectTypeOf(checkRejectedInputs).toBeFunction();
+            // @ts-expect-error Defaults must match the value type.
+            expectTypeOf(s.string().default).toBeCallableWith(1);
+            // @ts-expect-error Enum values must match the value type.
+            expectTypeOf(s.int32().enum).toBeCallableWith(['1']);
+            // @ts-expect-error Validators receive the cast value.
+            expectTypeOf(s.int32().validate).toBeCallableWith((value: string) => value === '1');
         });
     });
 });
