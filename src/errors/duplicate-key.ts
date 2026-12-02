@@ -1,15 +1,15 @@
+import castArray from 'es-toolkit/compat/castArray';
 import { mongo } from 'mongoose';
+import type { Tagged } from 'type-fest';
+
+// Tag only matching bulk errors so TypeScript keeps other bulk errors in the false branch.
+type DuplicateKeyError = (mongo.MongoServerError & { code: 11000 }) | Tagged<mongo.MongoBulkWriteError, 'duplicateKey'>;
 
 /**
- * Also matches a bulk write error, e.g. from an unordered `insertMany`, when any of its write errors is a duplicate
- * key; the driver sets only the first write error's code on the error itself.
+ * A bulk error carries the first write error's code even when a later write failed with a duplicate key.
  */
-export function isMongooseDuplicateKeyError(error: unknown): error is mongo.MongoServerError & { code: 11000 } {
-    if (error instanceof mongo.MongoBulkWriteError) {
-        // `Array.isArray` narrows the readonly array to `any[]`.
-        const writeErrors: ReadonlyArray<mongo.WriteError | undefined> = Array.isArray(error.writeErrors) ? error.writeErrors : [error.writeErrors];
-        if (writeErrors.some((writeError) => writeError?.code === 11000)) return true;
-    }
+export function isMongooseDuplicateKeyError(error: unknown): error is DuplicateKeyError {
+    if (error instanceof mongo.MongoBulkWriteError && castArray(error.writeErrors).some((writeError) => writeError?.code === 11000)) return true;
 
     return error instanceof mongo.MongoServerError && error.code === 11000;
 }
