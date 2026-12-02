@@ -15,9 +15,7 @@ export const isNonNullObject = (value: unknown): value is UnknownRecord => value
 const exponentNotationPattern = /^([-+]?)(\d+)(?:\.(\d+))?e([-+]\d+)$/i;
 
 /**
- * `Decimal128#toString()` switches to exponent notation (`1E-8`, `0E-8`) when the adjusted exponent is below -6, as the
- * BSON Decimal128 spec requires. This moves the decimal point instead, keeping the sign and the number of decimal
- * places, and returns every other value unchanged so trailing zeros such as `12.30` are kept.
+ * Expand BSON exponent notation as text to preserve Decimal128 precision, signed zero and trailing zeros.
  */
 export function decimal128ToPlainString(value: { toString: () => string }) {
     const text = value.toString();

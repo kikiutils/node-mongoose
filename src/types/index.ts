@@ -14,14 +14,13 @@ import type {
 import type { PaginateModel } from './paginate';
 
 /**
- * Accepts every built model; Mongoose's model type parameters are invariant, so only `any` in each of them does. Its
- * query methods return `any`: assign it to `BaseMongoosePaginateModel<unknown>` (no cast needed) for typed calls.
+ * Mongoose model parameters are invariant. Assign to `BaseMongoosePaginateModel<unknown>` for typed query results.
  */
 // eslint-disable-next-line ts/no-explicit-any -- See above.
 export type AnyBaseMongoosePaginateModel = BaseMongoosePaginateModel<any, any, any>;
 
 /**
- * Its query methods return `any`: assign it to `Model<unknown>` (no cast needed) for typed calls.
+ * Assign to `Model<unknown>` for typed query results.
  */
 // eslint-disable-next-line ts/no-explicit-any -- See `AnyBaseMongoosePaginateModel`.
 export type AnyMongooseModel = Model<any, any, any, any, any, any, any>;
@@ -78,16 +77,14 @@ export type OmitMongooseTimestampAndOtherFields<T, K extends PropertyKey = never
 >;
 
 /**
- * Augment this interface to type methods added to the documents of every built model, e.g. from a
- * `addBeforeMongooseModelBuildHook` hook.
+ * Augment this interface for document methods installed on every built model.
  */
 // @ts-expect-error The type parameter is only used by augmentations.
 // eslint-disable-next-line unused-imports/no-unused-vars -- The type parameter is only used by augmentations.
 export interface BaseMongooseDocumentMethods<RawDocType> {}
 
 /**
- * Augment this interface to type statics added to every built model, e.g. from a `addBeforeMongooseModelBuildHook`
- * hook.
+ * Augment this interface for statics installed on every built model.
  */
 // @ts-expect-error The type parameters are only used by augmentations.
 // eslint-disable-next-line unused-imports/no-unused-vars -- The type parameters are only used by augmentations.

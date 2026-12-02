@@ -106,8 +106,7 @@ export function mongooseNormalizePlugin(schema: Schema) {
     const toJsonTransform = toJson?.transform;
     // Discriminator schemas may inherit the base transform, which already uses each document's own schema.
     if (typeof toJsonTransform !== 'function' || !normalizeTransforms.has(toJsonTransform)) {
-        // Not `Schema#set`: it copies the options minus the transform onto implicitly created child schemas, which may
-        // already be registered and shared with a discriminator's base schema.
+        // Schema#set would overwrite shared inline child schemas' options with a copy missing the transform.
         schema.options.toJSON = {
             ...toJson,
             transform(doc, ret, options) {
@@ -141,8 +140,8 @@ export function mongooseNormalizePlugin(schema: Schema) {
                 }
             }
 
-            // Embedded discriminators live on the path's constructor; `schema.discriminators` is keyed by name only,
-            // so paths sharing a schema overwrite each other there.
+            // `schema.discriminators` is keyed by name only, so paths sharing a schema overwrite each other there. Each
+            // path constructor retains its own discriminators.
             const embeddedDiscriminators = embedded.Constructor?.discriminators;
             if (embeddedDiscriminators) objectValues(embeddedDiscriminators).forEach((child) => childSchemas.add(child.schema));
             schemaType = schemaType.getEmbeddedSchemaType();
@@ -178,8 +177,7 @@ function normalize(doc: Document<unknown>, ret: UnknownRecord) {
     }
 }
 
-// Mongoose clones and merges the discriminator schema, so register on the schema it actually uses. Registering before
-// the merge would give a schema without its own `toJSON` one, which replaces the inherited options.
+// Register on Mongoose's merged discriminator schema so it can inherit the base schema's toJSON options first.
 function registerAfterDiscriminator<T extends (this: unknown, ...args: never[]) => unknown>(discriminator: T) {
     return function (this: unknown, ...args: Parameters<T>): ReturnType<T> {
         const result = discriminator.apply(this, args) as ReturnType<T>;

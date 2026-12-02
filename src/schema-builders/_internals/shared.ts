@@ -31,9 +31,6 @@ export type EnumInput<Value> = EnumObject | readonly Value[];
 export type EnumObject = Readonly<Record<string, number | string>>;
 export type EnumValue<T, Value> = T extends readonly unknown[] ? T[number] : Extract<ValueOf<T>, Value>;
 
-/**
- * Using an option also marks the listed ones as used, at runtime and in the types.
- */
 const conflictingOptions = {
     // A `unique` index takes its direction from `index` only in some option orders.
     index: ['unique'],
@@ -92,8 +89,7 @@ export interface Validator<Value> {
 const emptyOptions: ReadonlySet<string> = new Set();
 
 /**
- * Every call returns a new builder, so a partially configured builder can be reused. `Value` is what `default`
- * accepts; `CastValue` is what Mongoose stores and passes to validators.
+ * Partially configured builders can be reused across schema definitions.
  */
 export abstract class SchemaBuilder<
     Kind extends SchemaBuilderKind,
@@ -119,7 +115,7 @@ export abstract class SchemaBuilder<
         this.#used = used;
     }
 
-    // eslint-disable-next-line ts/no-explicit-any -- The builder does not know the document type, so narrower types would reject unannotated default functions that read `this` or `doc`, as Mongoose's own untyped `default` does not.
+    // eslint-disable-next-line ts/no-explicit-any -- Mongoose binds the document type for defaults after the builder runs.
     default<T extends ((this: any, doc: any) => null | undefined | Value) | null | Value>(
         this: OptionGuard<Used, 'default'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
         value: T,
@@ -167,8 +163,7 @@ export abstract class SchemaBuilder<
     }
 
     /**
-     * Adds a custom validator alongside any the builder already adds. Mongoose skips validators for `undefined`
-     * values, but passes `null`.
+     * Mongoose skips validators for `undefined` and passes `null` through.
      */
     validate(
         this: OptionGuard<Used, 'validate'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
@@ -218,8 +213,7 @@ export abstract class SchemaBuilder<
     }
 
     #build(): UnknownRecord {
-        // Builders are reused, so a definition must not share arrays or plain objects that callers or Mongoose
-        // may modify, such as enum values, validators and index options.
+        // Callers and Mongoose may mutate enum values, validators and index options on built definitions.
         return copyContainers(this.#definition) as UnknownRecord;
     }
 }

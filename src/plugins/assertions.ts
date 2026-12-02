@@ -21,7 +21,7 @@ type UpdateIfUnmodified<RawDocType, Result> = (
 
 export interface MongooseAssertionsDocumentMethods<RawDocType> {
     /**
-     * @throws {MongooseUpdateConflictError} If the document was changed or deleted after `updatedAt`.
+     * @throws {MongooseUpdateConflictError} If no document matches the id and timestamp.
      */
     assertUpdateIfUnmodified: UpdateIfUnmodified<RawDocType, void>;
     assertUpdateSuccess: (
@@ -30,10 +30,7 @@ export interface MongooseAssertionsDocumentMethods<RawDocType> {
     ) => Promise<void>;
 
     /**
-     * Updates the document only if its `updatedAt` timestamp still equals `updatedAt`, in one atomic `updateOne`, and
-     * returns whether it did. Every update through Mongoose sets a new `updatedAt`, so any change in between, or a
-     * deletion, makes it return `false`; timestamps have millisecond precision, so two writes within the same
-     * millisecond are not told apart. Uses `options.session` if given, otherwise the document's session.
+     * The atomic timestamp check cannot detect writes that preserve `updatedAt`, including writes in the same millisecond.
      *
      * @throws {Error} If the schema has no `updatedAt` timestamp or the document has no `_id`.
      */
@@ -56,10 +53,10 @@ export interface MongooseAssertionsModelStatics<RawDocType> {
 }
 
 /**
- * Only the session is configurable: other update options such as `upsert` or `timestamps` would break the guarantee
- * that a successful update writes a new `updatedAt`.
+ * Options such as `upsert` and `timestamps` could bypass the timestamp check or suppress the timestamp update.
  */
 export interface UpdateIfUnmodifiedOptions {
+    /** Defaults to the document session. Explicit `null` also opts out of the ambient transaction. */
     session?: ClientSession | null;
 }
 
@@ -147,8 +144,7 @@ async function updateIfUnmodified(
             [getUpdatedAtPath(model.schema)]: updatedAt,
         },
         update,
-        // Without a session the key is omitted, so `transactionAsyncLocalStorage` can still supply one. An explicit
-        // `null` opts out of any session, as Mongoose's own options do, although its types only allow `undefined`.
+        // Mongoose supplies an ambient session only when the key is absent, and accepts null despite its driver types.
         session === undefined ? undefined : { session: session as ClientSession },
     );
 

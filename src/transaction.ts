@@ -8,7 +8,7 @@ import { getDefaultMongooseConnection } from './connection';
 export interface WithMongooseTransactionOptions {
     connection?: Connection;
     /**
-     * A non-null session runs `fn` with it instead of in a new transaction, so callers inside a transaction join it.
+     * An existing session is reused even when it has no active transaction.
      */
     session?: ClientSession | null;
 }

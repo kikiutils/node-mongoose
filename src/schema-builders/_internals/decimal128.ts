@@ -19,14 +19,8 @@ export class Decimal128SchemaBuilder<
     Used extends string = never,
 > extends SchemaBuilder<'decimal128', Props, Used, number | string | Types.Decimal128, Types.Decimal128> {
     /**
-     * Reads the value as a plain-notation string and marks the path for the lean Decimal128 plugin, which converts
-     * lean results without invoking this getter.
-     *
-     * @remarks
-     * The definition's `type` is typed as `String` so inferred and declared document types use `string`, while the
-     * stored type stays Decimal128. Reads that skip both the getter and the plugins still return Decimal128, such as
-     * `get(path, null, { getters: false })`, `toObject()` without getters, and `toJSON()` without getters or the
-     * normalize transform.
+     * The definition declares `String` for Mongoose inference. Reads that bypass the getter and conversion plugins
+     * receive the stored BSON Decimal128.
      */
     setToStringGetter(this: This<Props, Used, 'setToStringGetter'>): Decimal128SchemaBuilder<
       & Omit<Props, 'type'>

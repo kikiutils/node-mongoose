@@ -93,8 +93,7 @@ export interface PaginateOptions {
     page?: number;
 
     /**
-     * If `false`, the pagination plugin does not apply its page-based `skip` or `limit`. Explicit query options
-     * and other query conditions still apply.
+     * Disabling pagination skips the plugin's page limits and preserves explicit query options.
      *
      * @defaultValue `true`, unless overridden by plugin-wide defaults.
      */

@@ -17,8 +17,7 @@ export interface CustomMongooseOptions {
 }
 
 /**
- * Hooks run in registration order on every schema passed to `buildMongooseModel`, once per schema, before the
- * package plugins and the `timestamps` default are applied.
+ * Hooks run in registration order once per schema, before plugins and timestamp defaults.
  *
  * @returns A function that removes the hook.
  */
