@@ -1,5 +1,47 @@
 # Changelog
 
+## v11.0.0
+
+[compare changes](https://github.com/kikiutils/node-mongoose/compare/v10.1.0...v11.0.0)
+
+### 🔥 Performance
+
+- **schema-builders:** Reduce allocations when building field definitions ([f84fb4a](https://github.com/kikiutils/node-mongoose/commit/f84fb4a))
+- **plugins:** Reduce normalization startup and allocation costs ([f26fcee](https://github.com/kikiutils/node-mongoose/commit/f26fcee))
+
+### 🩹 Fixes
+
+- **plugins:** Reject assertUpdateSuccess when the document _id is undefined ([1d37870](https://github.com/kikiutils/node-mongoose/commit/1d37870))
+- **errors:** ⚠️  Correct duplicate-key narrowing for bulk writes ([6c4f200](https://github.com/kikiutils/node-mongoose/commit/6c4f200))
+
+### 💅 Refactors
+
+- Tidy up `scripts/generate-package-exports.ts` ([81691a0](https://github.com/kikiutils/node-mongoose/commit/81691a0))
+- **scripts:** Simplify package export generation and verification ([a3bf20d](https://github.com/kikiutils/node-mongoose/commit/a3bf20d))
+- Simplify package export subpath handling ([3da4956](https://github.com/kikiutils/node-mongoose/commit/3da4956))
+
+### 📖 Documentation
+
+- Clarify Mongoose session, timestamp and schema behavior ([542fb7b](https://github.com/kikiutils/node-mongoose/commit/542fb7b))
+
+### 🏡 Chore
+
+- Upgrade deps ([ea6ce01](https://github.com/kikiutils/node-mongoose/commit/ea6ce01))
+- Upgrade deps ([152e1b0](https://github.com/kikiutils/node-mongoose/commit/152e1b0))
+- Update vitest config ([b3dbdb3](https://github.com/kikiutils/node-mongoose/commit/b3dbdb3))
+
+### ✅ Tests
+
+- Exercise Mongoose sessions and BSON conversion edge cases ([9fdf7ca](https://github.com/kikiutils/node-mongoose/commit/9fdf7ca))
+
+#### ⚠️ Breaking Changes
+
+- **errors:** ⚠️  Correct duplicate-key narrowing for bulk writes ([6c4f200](https://github.com/kikiutils/node-mongoose/commit/6c4f200))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v10.1.0
 
 [compare changes](https://github.com/kikiutils/node-mongoose/compare/v10.0.2...v10.1.0)
