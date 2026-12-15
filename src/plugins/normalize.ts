@@ -140,8 +140,7 @@ export function mongooseNormalizePlugin(schema: Schema) {
                 }
             }
 
-            // `schema.discriminators` is keyed by name only, so paths sharing a schema overwrite each other there. Each
-            // path constructor retains its own discriminators.
+            // `schema.discriminators` is keyed by name only, so paths sharing a schema overwrite each other there. Each path constructor retains its own discriminators.
             const embeddedDiscriminators = embedded.Constructor?.discriminators;
             if (embeddedDiscriminators) objectValues(embeddedDiscriminators).forEach((child) => childSchemas.add(child.schema));
             schemaType = schemaType.getEmbeddedSchemaType();
