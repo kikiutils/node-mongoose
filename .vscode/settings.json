@@ -1,4 +1,10 @@
 {
+  "[nginx]": {
+    "editor.formatOnSave": true
+  },
+  "[shellscript]": {
+    "editor.formatOnSave": true
+  },
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit",
     "source.organizeImports": "never"
@@ -40,5 +46,6 @@
     "xml",
     "yaml"
   ],
+  "eslint.workingDirectories": [{ "mode": "auto" }],
   "prettier.enable": false
 }

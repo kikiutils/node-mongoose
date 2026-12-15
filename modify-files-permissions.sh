@@ -1,62 +1,110 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 SCRIPT_DIR="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "${SCRIPT_DIR}"
 
 # Constants/Variables
 
-# Entries use 'octal-mode:literal-file-path', relative to this script.
-# Ignored paths take precedence over these permissions.
+# Entries use 'octal-mode:file-path', relative to this script.
 CUSTOM_FILE_PERMISSIONS=(
+    # '700:tools/my-command'
     '700:scripts/sync-peer-dependencies-meta.ts'
 )
 
-# Literal paths relative to this script; directories exclude their entire subtree.
+# Paths relative to this script; a directory excludes its entire subtree. Git-ignored paths are always excluded.
 CUSTOM_IGNORED_PATHS=(
     # 'shared-data/'
 )
 
 # Functions
-escape_find_path() {
-    FIND_PATTERN="${1#./}"
-    FIND_PATTERN="${FIND_PATTERN%/}"
-    FIND_PATTERN="${FIND_PATTERN//\\/\\\\}"
-    FIND_PATTERN="${FIND_PATTERN//\*/\\*}"
-    FIND_PATTERN="${FIND_PATTERN//\?/\\?}"
-    FIND_PATTERN="${FIND_PATTERN//\[/\\[}"
-    FIND_PATTERN="./${FIND_PATTERN}"
+is_custom_ignored() {
+    local ignored
+
+    for ignored in "${CUSTOM_IGNORED_PATHS[@]}"; do
+        ignored="${ignored#./}"
+        ignored="${ignored%/}"
+        if [[ "$1" == "${ignored}" || "$1" == "${ignored}/"* ]]; then
+            return 0
+        fi
+    done
+
+    return 1
+}
+
+# Usage: add_parent_dirs PATH
+add_parent_dirs() {
+    local dir="$1"
+
+    while [[ "${dir}" == */* ]]; do
+        dir="${dir%/*}"
+        if [[ -n "${repo_dirs["${dir}"]+x}" ]]; then
+            return
+        fi
+
+        repo_dirs["${dir}"]=1
+    done
+}
+
+# Usage: chmod_all MODE PATH...
+# xargs splits the list so a large repository stays under ARG_MAX.
+chmod_all() {
+    local mode="$1"
+
+    shift
+    if (($# > 0)); then
+        printf '%s\0' "$@" | xargs -0 chmod -- "${mode}"
+    fi
 }
 
 # Run
-IGNORED_PATHS_FILE="$(mktemp)"
-trap 'rm -f -- "${IGNORED_PATHS_FILE}"' EXIT
-git ls-files --others --ignored --exclude-standard --directory -z >"${IGNORED_PATHS_FILE}"
-mapfile -d '' -t GIT_IGNORED_PATHS <"${IGNORED_PATHS_FILE}"
-
-PRUNE_ARGS=(-path './.git')
-for path in "${GIT_IGNORED_PATHS[@]}" "${CUSTOM_IGNORED_PATHS[@]}"; do
-    escape_find_path "${path}"
-    PRUNE_ARGS+=(-o -path "${FIND_PATTERN}")
-done
-
-PERMISSION_ARGS=()
+declare -A custom_modes=()
 for entry in "${CUSTOM_FILE_PERMISSIONS[@]}"; do
     mode="${entry%%:*}"
     path="${entry#*:}"
-    if [[ "${entry}" != *:* || ! "${mode}" =~ ^[0-7]{3,4}$ || -z "${path}" ]]; then
-        printf 'Invalid custom file permission: %s\n' "${entry}" >&2
+    if [[ "${entry}" != *:* || ! "${mode}" =~ ^[0-7]{3,4}$ || -z "${path}" || "${mode: -1}" == [2367] ]]; then
+        printf 'Invalid or world-writable custom file permission: %s\n' "${entry}" >&2
         exit 1
     fi
 
-    escape_find_path "${path}"
-    PERMISSION_ARGS+=(\( -type f -path "${FIND_PATTERN}" -exec chmod "${mode}" {} + \) -o)
+    custom_modes["${path#./}"]="${mode}"
 done
 
+# A file, not a process substitution, so a git failure stops the script.
+path_list="$(mktemp)"
+trap 'rm -f -- "${path_list}"' EXIT
+git ls-files -z --cached --others --exclude-standard >"${path_list}"
+
+# Git does not list paths beneath symlinks, submodules, or nested repositories.
+declare -A repo_dirs=(['.']=1)
+private_files=()
+script_files=()
+while IFS= read -r -d '' path; do
+    # Untracked nested repositories are listed with a trailing slash.
+    path="${path%/}"
+    # A missing path is a deleted tracked file.
+    if [[ ! -e "${path}" && ! -L "${path}" ]] || is_custom_ignored "${path}"; then
+        continue
+    fi
+
+    add_parent_dirs "${path}"
+    # Symlinks would chmod their targets. Directories are submodules or nested repositories, which manage their own files.
+    if [[ -L "${path}" || -d "${path}" ]]; then
+        continue
+    fi
+
+    if [[ -n "${custom_modes["${path}"]+x}" ]]; then
+        chmod -- "${custom_modes["${path}"]}" "${path}"
+    elif [[ "${path}" == *.sh ]]; then
+        script_files+=("${path}")
+    else
+        private_files+=("${path}")
+    fi
+done <"${path_list}"
+
 git config --replace-all core.filemode true
-find . \( "${PRUNE_ARGS[@]}" \) -prune -o \
-    "${PERMISSION_ARGS[@]}" \
-    \( -type d -exec chmod 700 {} + \) -o \
-    \( -type f -name '*.sh' -exec chmod 700 {} + \) -o \
-    \( -type f -exec chmod 600 {} + \)
+chmod_all 700 "${!repo_dirs[@]}"
+chmod_all 700 "${script_files[@]}"
+chmod_all 600 "${private_files[@]}"

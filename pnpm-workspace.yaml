@@ -21,5 +21,8 @@ sideEffectsCache: true
 strictDepBuilds: true
 updateNotifier: false
 
+skills:
+  dirs: []
+
 overrides:
   typescript: ^6.0.3
