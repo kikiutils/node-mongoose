@@ -24,8 +24,7 @@ import type { RefSchemaBuilder } from './ref';
 import type { StringSchemaBuilder } from './string';
 
 /**
- * A TypeScript enum object contributes only its values of the builder's type. `null` is not an enum value because
- * the native String and Number enums and the emulated ones all accept it.
+ * Enum validators accept `null` on optional paths without an explicit enum entry.
  */
 export type EnumInput<Value> = EnumObject | readonly Value[];
 export type EnumObject = Readonly<Record<string, number | string>>;

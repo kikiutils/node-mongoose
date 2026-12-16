@@ -37,7 +37,7 @@ function build(
             autoCreate: false,
             autoIndex: false,
             bufferCommands: false,
-            timestamps,
+            ...timestamps === undefined ? {} : { timestamps },
         },
     );
 
@@ -55,25 +55,24 @@ function build(
 describe('buildMongooseModel', () => {
     afterEach(() => {
         removeHooks.splice(0).forEach((removeHook) => removeHook());
-        vi.restoreAllMocks();
         deleteModel(/^Builders/);
     });
 
     it.for([
         {
             expected: 'id',
-            normalize: undefined,
+            plugins: {},
         },
         {
             expected: 'id',
-            normalize: true,
+            plugins: { normalize: true },
         },
         {
             expected: 'raw',
-            normalize: false,
+            plugins: { normalize: false },
         },
-    ])('should apply normalize=$normalize to JSON output', ({ expected, normalize }, { expect }) => {
-        const TestModel = build({ name: String }, { plugins: { normalize } });
+    ])('should apply $plugins to JSON output', ({ expected, plugins }, { expect }) => {
+        const TestModel = build({ name: String }, { plugins });
         const _id = new Types.ObjectId();
         const result = new TestModel({ _id }).toJSON();
 
@@ -84,25 +83,22 @@ describe('buildMongooseModel', () => {
     it.for([
         {
             converted: true,
-            leanDecimal128ToString: undefined,
+            plugins: {},
         },
         {
             converted: true,
-            leanDecimal128ToString: true,
+            plugins: { leanDecimal128ToString: true },
         },
         {
             converted: false,
-            leanDecimal128ToString: false,
+            plugins: { leanDecimal128ToString: false },
         },
         {
             converted: false,
-            leanDecimal128ToString: { enabledByDefault: false },
+            plugins: { leanDecimal128ToString: { enabledByDefault: false } },
         },
-    ])('should apply leanDecimal128ToString=$leanDecimal128ToString to lean queries', async ({ converted, leanDecimal128ToString }, { expect }) => {
-        const TestModel = build(
-            { amount: s.decimal128().setToStringGetter().optional() },
-            { plugins: { leanDecimal128ToString } },
-        );
+    ])('should apply $plugins to lean queries', async ({ converted, plugins }, { expect }) => {
+        const TestModel = build({ amount: s.decimal128().setToStringGetter().optional() }, { plugins });
 
         vi.spyOn(TestModel.collection, 'findOne')
             .mockImplementation(async () => ({ amount: Types.Decimal128.fromString('12.34') }));

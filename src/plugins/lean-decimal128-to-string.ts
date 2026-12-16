@@ -117,9 +117,8 @@ function getConversionPaths(schema: Schema) {
 }
 
 /**
- * Converts paths marked by `s.decimal128().setToStringGetter()` on lean queries, except with
- * `lean({ decimal128ToString: false })` and in aggregate results.
- * Convertible paths are collected per schema on its first converted query; paths added later are ignored.
+ * Only lean queries use this plugin. `lean({ decimal128ToString: false })` leaves separate getter plugins active.
+ * Mark paths with `setToStringGetter()` before the first conversion caches the schema's paths.
  */
 export function mongooseLeanDecimal128ToStringPlugin(
     schema: Schema,

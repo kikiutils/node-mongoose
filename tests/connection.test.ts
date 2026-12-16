@@ -7,6 +7,7 @@ import {
     afterEach,
     beforeEach,
     describe,
+    expectTypeOf,
     it,
     vi,
 } from 'vitest';
@@ -32,8 +33,6 @@ describe('default connection', () => {
     });
 
     afterEach(async () => {
-        vi.restoreAllMocks();
-        vi.unstubAllEnvs();
         await connection.destroy();
     });
 
@@ -148,6 +147,7 @@ describe('default connection', () => {
         const original = buildMongooseModel('first', 'First', schema());
         const copy = buildMongooseModel('second', 'Second', schema());
 
+        expectTypeOf(original).toEqualTypeOf<TestModel>();
         expect(original.db).toBe(connection);
         expect(copy.db).toBe(connection);
         expect(mongoose.createConnection).toHaveBeenCalledTimes(1);

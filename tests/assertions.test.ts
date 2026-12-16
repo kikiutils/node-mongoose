@@ -32,7 +32,7 @@ function createModel(timestamps?: SchemaOptions['timestamps'], modelConnection =
             autoCreate: false,
             autoIndex: false,
             bufferCommands: false,
-            timestamps,
+            ...timestamps === undefined ? {} : { timestamps },
         },
     );
 
@@ -60,7 +60,10 @@ describe('assertMongooseUpdateSuccess', () => {
         },
         {
             minimum: 2,
-            result: updateResult({ modifiedCount: 3 }),
+            result: updateResult({
+                matchedCount: 3,
+                modifiedCount: 3,
+            }),
         },
         {
             minimum: undefined,
@@ -68,10 +71,16 @@ describe('assertMongooseUpdateSuccess', () => {
                 matchedCount: 0,
                 modifiedCount: 0,
                 upsertedCount: 1,
+                upsertedId: new mongo.ObjectId(),
             }),
         },
-    ])('should count modified and upserted documents toward a minimum of $minimum ($result)', async ({ minimum, result }, { expect }) => {
-        await expect(assertMongooseUpdateSuccess(Promise.resolve(result), minimum)).resolves.toBeUndefined();
+    ])('should accept modified=$result.modifiedCount and upserted=$result.upsertedCount (minimum=$minimum)', async ({ minimum, result }, { expect }) => {
+        const TestModel = createModel();
+        const updateMany = vi.spyOn(TestModel.collection, 'updateMany').mockResolvedValue(result);
+        const query = TestModel.updateMany({ name: 'a' }, { $set: { name: 'b' } }, { upsert: true });
+
+        await assertMongooseUpdateSuccess(query, minimum);
+        expect(updateMany).toHaveBeenCalledOnce();
     });
 
     it.for([
@@ -164,7 +173,10 @@ describe('mongooseAssertionsPlugin', () => {
         const TestModel = createModel();
         const updateOne = vi.spyOn(TestModel.collection, 'updateOne');
         const updateMany = vi.spyOn(TestModel.collection, 'updateMany')
-            .mockResolvedValue(updateResult({ modifiedCount: 2 }));
+            .mockResolvedValue(updateResult({
+                matchedCount: 2,
+                modifiedCount: 2,
+            }));
 
         await TestModel.assertUpdateManySuccess({ name: 'a' }, { $set: { name: 'b' } });
         await TestModel.assertUpdateManySuccess({ name: 'a' }, { $set: { name: 'b' } }, null, 2);
@@ -210,14 +222,15 @@ describe('mongooseAssertionsPlugin', () => {
             path: 'modifiedAt',
             timestamps: { updatedAt: 'modifiedAt' },
         },
-    ])('should update only while the $path timestamp is unchanged', async ({ path, timestamps }, { expect }) => {
+    ])('should update only while $path is unchanged (timestamps=$timestamps)', async ({ path, timestamps }, { expect }) => {
         const TestModel = createModel(timestamps);
         const document = new TestModel({ name: 'a' });
         const updatedAt = '2026-01-01T00:00:00.000Z';
         const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
 
         await expect(document.updateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBe(true);
-        await expect(document.assertUpdateIfUnmodified(updatedAt, { $set: { name: 'b' } })).resolves.toBeUndefined();
+        await document.assertUpdateIfUnmodified(updatedAt, { $set: { name: 'b' } });
+        expect(updateOne).toHaveBeenCalledTimes(2);
         expect(updateOne.mock.calls[0]?.[0]).toEqual({
             _id: document._id,
             [path]: new EnhancedDate(updatedAt),
@@ -232,6 +245,15 @@ describe('mongooseAssertionsPlugin', () => {
         await expect(document.assertUpdateIfUnmodified(updatedAt, { $set: { name: 'b' } }))
             .rejects
             .toBeInstanceOf(MongooseUpdateConflictError);
+    });
+
+    it('should accept a timestamp match when a same-millisecond write changes nothing', async ({ expect }) => {
+        const updatedAt = new EnhancedDate('2026-01-01T00:00:00.000Z');
+        const TestModel = createModel({ currentTime: () => updatedAt });
+        const document = new TestModel({ name: 'a' });
+        vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult({ modifiedCount: 0 }));
+
+        await expect(document.updateIfUnmodified(updatedAt, { $set: { name: 'a' } })).resolves.toBe(true);
     });
 
     it.for([

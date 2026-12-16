@@ -24,6 +24,10 @@ export interface MongooseAssertionsDocumentMethods<RawDocType> {
      * @throws {MongooseUpdateConflictError} If no document matches the id and timestamp.
      */
     assertUpdateIfUnmodified: UpdateIfUnmodified<RawDocType, void>;
+
+    /**
+     * @throws {Error} If the document's `_id` is undefined, e.g. after a projection excludes it.
+     */
     assertUpdateSuccess: (
         update?: UpdateQuery<RawDocType> | UpdateWithAggregationPipeline,
         options?: null | QueryOptions,

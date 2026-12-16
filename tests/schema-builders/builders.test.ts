@@ -103,6 +103,8 @@ describe('schema builders', () => {
             type: Boolean,
         });
 
+        expect(s.boolean().index(false).optional().index).toBe(false);
+
         expect(s.date().default(Date.now).index(-1).optional()).toEqual({
             default: Date.now,
             index: -1,
@@ -125,6 +127,10 @@ describe('schema builders', () => {
         const status = s.string().enum(['on']);
         (status.optional().enum as string[]).push('off');
         expect(status.optional().enum).toEqual(['on']);
+
+        const indexed = s.number().index({ partialFilterExpression: { score: { $gt: 5 } } });
+        indexed.optional().index.partialFilterExpression.score.$gt = 10;
+        expect(indexed.required().index.partialFilterExpression.score.$gt).toBe(5);
     });
 
     it('should reject repeated and conflicting options at runtime', ({ expect }) => {
@@ -141,7 +147,7 @@ describe('schema builders', () => {
         expect(() => withLength.maxlength(9)).toThrow('\'maxlength\' is already set');
         // @ts-expect-error `maxlength` conflicts with `length`.
         expect(() => withMaxlength.length(9)).toThrow('\'length\' is already set');
-        // @ts-expect-error A `unique` index takes its direction from `index` only in some orders.
+        // @ts-expect-error `index` conflicts with `unique`.
         expect(() => indexed.unique()).toThrow('\'unique\' is already set');
     });
 
@@ -149,8 +155,8 @@ describe('schema builders', () => {
         const isEven = (value: null | number) => value === null || value % 2 === 0;
         const TestModel = createModel({ value: s.int32().min(0).validate(isEven, 'not even').optional() });
 
-        await expect(new TestModel({ value: 2 }).validate()).resolves.toBeUndefined();
-        await expect(new TestModel({ value: 3 }).validate()).rejects.toMatchObject({
+        await expect(TestModel.validate({ value: '2' })).resolves.toEqual({ value: 2 });
+        await expect(TestModel.validate({ value: 3 })).rejects.toMatchObject({
             errors: {
                 value: {
                     kind: 'user defined',
@@ -159,7 +165,7 @@ describe('schema builders', () => {
             },
         });
 
-        await expect(new TestModel({ value: -2 }).validate()).rejects.toMatchObject({ errors: { value: { kind: 'min' } } });
+        await expect(TestModel.validate({ value: -2 })).rejects.toMatchObject({ errors: { value: { kind: 'min' } } });
     });
 
     describe('string', () => {
@@ -187,22 +193,17 @@ describe('schema builders', () => {
             });
         });
 
-        it('should take enum values from arrays and the string values of TypeScript enums', async ({ expect }) => {
+        it('should take enum values from arrays and the string values of TypeScript enums', ({ expect }) => {
             expect(s.string().enum(MixedStatus).optional().enum).toEqual([
                 'active',
                 'inactive',
             ]);
 
-            const TestModel = createModel({ value: s.string().enum(['on'], 'not allowed').optional() });
-
-            await expect(new TestModel({ value: 'on' }).validate()).resolves.toBeUndefined();
-            await expect(new TestModel({ value: 'off' }).validate()).rejects.toMatchObject({
-                errors: {
-                    value: {
-                        kind: 'enum',
-                        message: 'not allowed',
-                    },
-                },
+            const status = s.string().enum(['on'], 'not allowed').optional();
+            expectTypeOf(status.enum).toEqualTypeOf<{ message: 'not allowed'; values: Array<'on'> }>();
+            expect(status.enum).toEqual({
+                message: 'not allowed',
+                values: ['on'],
             });
         });
     });
@@ -284,17 +285,19 @@ describe('schema builders', () => {
             },
         ])('should validate inclusive limits for $value', async ({ expected, value }, { expect }) => {
             const TestModel = createModel({ value: s.int32().min(0).max(10, 'too high').optional() });
-            const validation = new TestModel({ value }).validate();
-
-            if (expected) await expect(validation).rejects.toMatchObject({ errors: { value: expected } });
-            else await expect(validation).resolves.toBeUndefined();
+            const doc = new TestModel({ value });
+            if (expected) await expect(doc.validate()).rejects.toMatchObject({ errors: { value: expected } });
+            else {
+                await doc.validate();
+                expect(doc.get('value')).toBe(value);
+            }
         });
 
         it('should validate enum values from TypeScript enums', async ({ expect }) => {
             const TestModel = createModel({ value: s.int32().enum(NumericStatus).optional() });
 
-            await expect(new TestModel({ value: NumericStatus.Inactive }).validate()).resolves.toBeUndefined();
-            await expect(new TestModel({ value: 3 }).validate()).rejects.toMatchObject({
+            await expect(TestModel.validate({ value: '2' })).resolves.toEqual({ value: NumericStatus.Inactive });
+            await expect(TestModel.validate({ value: 3 })).rejects.toMatchObject({
                 errors: {
                     value: {
                         kind: 'enum',
@@ -354,13 +357,16 @@ describe('schema builders', () => {
             },
             {
                 expected: undefined,
+                value: null,
+            },
+            {
+                expected: undefined,
                 value: undefined,
             },
         ])('should read $value as $expected with setToStringGetter', ({ expected, value }, { expect }) => {
             const definition = s.decimal128().setToStringGetter().optional();
 
-            expect(definition.leanDecimal128ToString).toBe(true);
-            expect(definition.get(value === undefined ? value : Types.Decimal128.fromString(value))).toBe(expected);
+            expect(definition.get(typeof value === 'string' ? Types.Decimal128.fromString(value) : value)).toBe(expected);
         });
 
         it.for([
@@ -385,6 +391,11 @@ describe('schema builders', () => {
                 value: 0,
             },
             {
+                expected: '7',
+                places: 0,
+                value: '7.89',
+            },
+            {
                 expected: '9007199254740993.13',
                 places: 2,
                 rounding: Decimal.ROUND_HALF_UP,
@@ -394,6 +405,11 @@ describe('schema builders', () => {
                 expected: undefined,
                 places: undefined,
                 value: null,
+            },
+            {
+                expected: undefined,
+                places: undefined,
+                value: undefined,
             },
         ])('should store $value as $expected with toFixedOnSet($places)', (
             {

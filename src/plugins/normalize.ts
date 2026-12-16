@@ -43,7 +43,7 @@ function containsDecimal128(schemaType: SchemaType): boolean {
 
 function decimal128ToString(value: unknown, schemaType: SchemaType): unknown {
     if (schemaType.instance === 'Decimal128') {
-        // `flattenDecimals` serializes to `{ $numberDecimal }`; getters may return plain values.
+        // `flattenDecimals` emits `{ $numberDecimal }`. Custom getters can return other objects or primitives.
         if (isNonNullObject(value)) {
             if (value._bsontype === 'Decimal128') return decimal128ToPlainString(value);
             return typeof value.$numberDecimal === 'string' ? decimal128ToPlainString(value.$numberDecimal) : value;
@@ -96,8 +96,8 @@ function getNormalizedPaths(schema: Schema) {
 }
 
 /**
- * Child and discriminator schemas are registered too, so register after the schema's paths are defined.
- * `toJSON` options cannot be changed afterwards.
+ * Define paths and `toJSON` options first. Registration locks `schema.set('toJSON', ...)` on the schema,
+ * its children and its discriminators.
  */
 export function mongooseNormalizePlugin(schema: Schema) {
     if (registeredSchemas.has(schema)) return;
@@ -140,7 +140,8 @@ export function mongooseNormalizePlugin(schema: Schema) {
                 }
             }
 
-            // `schema.discriminators` is keyed by name only, so paths sharing a schema overwrite each other there. Each path constructor retains its own discriminators.
+            // Same-name discriminators on shared schemas overwrite each other in `schema.discriminators`.
+            // Each path constructor retains its own discriminators.
             const embeddedDiscriminators = embedded.Constructor?.discriminators;
             if (embeddedDiscriminators) objectValues(embeddedDiscriminators).forEach((child) => childSchemas.add(child.schema));
             schemaType = schemaType.getEmbeddedSchemaType();

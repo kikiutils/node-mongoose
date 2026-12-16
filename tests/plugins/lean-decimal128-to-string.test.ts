@@ -38,10 +38,7 @@ function mockFind(TestModel: Pick<ReturnType<typeof createModel>, 'collection'>,
 }
 
 describe('mongooseLeanDecimal128ToStringPlugin', () => {
-    afterEach(() => {
-        vi.restoreAllMocks();
-        deleteModel(/^LeanDecimal/);
-    });
+    afterEach(() => deleteModel(/^LeanDecimal/));
 
     it('should convert only marked paths without running getters', async ({ expect }) => {
         const getterInputs: string[] = [];
@@ -184,6 +181,22 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
                 { amount: '12.34' },
             ],
         });
+    });
+
+    it('should preserve holes in a sparse array produced by a query transform', async ({ expect }) => {
+        const schema = new Schema({ amounts: [marked()] });
+        schema.plugin(mongooseLeanDecimal128ToStringPlugin);
+        const TestModel = createModel(schema);
+        vi.spyOn(TestModel.collection, 'findOne').mockResolvedValue({ amounts: [decimal()] });
+
+        const result = await TestModel.findOne().lean<{ amounts: Types.Decimal128[] }>().orFail().transform((doc) => {
+            const amounts: unknown[] = [];
+            amounts[1] = doc.amounts[0];
+            return { amounts };
+        });
+
+        expect(result.amounts).not.toHaveProperty('0');
+        expect(result.amounts[1]).toBe('12.34');
     });
 
     it('should support find results and streaming cursors', async ({ expect }) => {
@@ -351,12 +364,10 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
             it.for([
                 {
                     converted: true,
-                    decimal128ToString: undefined,
                     getters: true,
                 },
                 {
                     converted: true,
-                    decimal128ToString: undefined,
                     getters: false,
                 },
                 {
@@ -370,11 +381,7 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
                     getters: false,
                 },
             ])('should apply lean options (decimal128ToString=$decimal128ToString, getters=$getters)', async (
-                {
-                    converted,
-                    decimal128ToString,
-                    getters,
-                },
+                { converted, ...options },
                 { expect },
             ) => {
                 const schema = new Schema({ amount: marked() });
@@ -385,11 +392,6 @@ describe('mongooseLeanDecimal128ToStringPlugin', () => {
                 vi.spyOn(TestModel.collection, 'findOne').mockImplementation(
                     async () => ({ amount: decimal() }),
                 );
-
-                const options = {
-                    decimal128ToString,
-                    getters,
-                };
 
                 const one = await TestModel.findOne().lean(options);
                 mockFind(TestModel, [{ amount: decimal() }]);

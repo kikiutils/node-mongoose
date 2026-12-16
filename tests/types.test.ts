@@ -153,6 +153,41 @@ describe('assertion method types', () => {
         expectTypeOf(paginateDocs).returns.resolves.items.toHaveProperty('assertUpdateSuccess');
     });
 
+    it('should infer lean results from model and query pagination options', () => {
+        const withId = async (model: BuiltModel) => (await model.paginate(
+            {},
+            {
+                lean: true,
+                leanWithId: true,
+            },
+        )).docs;
+
+        const withoutId = async (model: BuiltModel) => (await model.find().paginate({
+            lean: true,
+            leanWithId: false,
+        })).docs;
+
+        expectTypeOf(withId).returns.resolves.items.toEqualTypeOf<Doc & { id: string }>();
+        expectTypeOf(withoutId).returns.resolves.items.toExtend<Doc>();
+        expectTypeOf(withoutId).returns.resolves.items.not.toHaveProperty('id');
+        expectTypeOf(withoutId).returns.resolves.items.not.toHaveProperty('rename');
+    });
+
+    it('should preserve the explicit row type for a lean projection', () => {
+        interface Row {
+            _id: Types.ObjectId;
+        }
+
+        const options = {
+            lean: true,
+            leanWithId: false,
+            select: '_id',
+        } as const;
+
+        const project = async (model: BuiltModel) => (await model.paginate<Row, typeof options>({}, options)).docs;
+        expectTypeOf(project).returns.resolves.items.toEqualTypeOf<Row>();
+    });
+
     it('should type update queries with the raw document type', () => {
         type Update = Parameters<BaseMongooseHydratedDocument<Doc>['assertUpdateSuccess']>[0];
         expectTypeOf<{ $set: { name: string } }>().toExtend<Update>();

@@ -391,11 +391,12 @@ describe('mongooseNormalizePlugin', () => {
         });
     });
 
-    it('should preserve a numeric zero id and a null map while leaving an absent decimal unset', ({ expect }) => {
+    it('should preserve a zero id and null collections while leaving an absent decimal unset', ({ expect }) => {
         const schema = new Schema(
             {
                 _id: Number,
                 amount: Schema.Types.Decimal128,
+                amounts: [Schema.Types.Decimal128],
                 prices: {
                     of: Schema.Types.Decimal128,
                     type: Map,
@@ -408,10 +409,53 @@ describe('mongooseNormalizePlugin', () => {
         const TestModel = model('NormalizeOptionalDecimal', schema);
         expect(new TestModel({
             _id: 0,
+            amounts: null,
             prices: null,
-        }).toJSON()).toEqual({
+        }).toJSON()).toStrictEqual({
+            amounts: null,
             id: 0,
             prices: null,
+        });
+    });
+
+    it('should keep a custom id on subdocuments without _id', ({ expect }) => {
+        const child = new Schema({ id: String }, { _id: false });
+        const schema = new Schema({ child });
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeChildWithoutId', schema);
+        const doc = new TestModel({ child: { id: 'external' } });
+
+        expect(doc.toJSON().child).toStrictEqual({ id: 'external' });
+    });
+
+    it('should stringify bigint decimal getters and preserve structured getter results', ({ expect }) => {
+        const schema = new Schema({
+            balance: {
+                get: (value: Types.Decimal128) => ({
+                    amount: value.toString(),
+                    currency: 'TWD',
+                }),
+                type: Schema.Types.Decimal128,
+            },
+            units: {
+                get: (value: Types.Decimal128) => BigInt(value.toString()),
+                type: Schema.Types.Decimal128,
+            },
+        });
+
+        schema.plugin(mongooseNormalizePlugin);
+        const TestModel = model('NormalizeDecimalGetters', schema);
+        const doc = new TestModel({
+            balance: '60.50',
+            units: '9007199254740993',
+        });
+
+        expect(doc.toJSON({ getters: true })).toMatchObject({
+            balance: {
+                amount: '60.50',
+                currency: 'TWD',
+            },
+            units: '9007199254740993',
         });
     });
 
@@ -469,7 +513,7 @@ describe('mongooseNormalizePlugin', () => {
                     },
                     single: leafSchema(),
                 },
-                { toJSON },
+                toJSON && { toJSON },
             );
 
             const schema = new Schema({ name: String });
@@ -522,8 +566,9 @@ describe('mongooseNormalizePlugin', () => {
             });
 
             const addDiscriminators = () => {
-                schema.path<Schema.Types.DocumentArray>('events').discriminator('paid', leafSchema({ toJSON }));
-                schema.path<Schema.Types.Subdocument>('single').discriminator('paid', leafSchema({ toJSON }));
+                const options = toJSON && { toJSON };
+                schema.path<Schema.Types.DocumentArray>('events').discriminator('paid', leafSchema(options));
+                schema.path<Schema.Types.Subdocument>('single').discriminator('paid', leafSchema(options));
             };
 
             if (order === 'before') addDiscriminators();

@@ -19,10 +19,9 @@ export interface CustomMongooseOptions {
 /**
  * Hooks run in registration order once per schema, before plugins and timestamp defaults.
  *
- * @returns A function that removes the hook.
+ * @returns A function that removes only this registration, even if the hook was added twice.
  */
 export function addBeforeMongooseModelBuildHook(hook: BeforeMongooseModelBuildHook) {
-    // Wrapping keeps each registration distinct, so removing one never removes another of the same function.
     const registration: BeforeMongooseModelBuildHook = (schema) => hook(schema);
     beforeModelBuildHooks.push(registration);
     return () => {

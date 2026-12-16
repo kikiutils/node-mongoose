@@ -43,7 +43,7 @@ export class Decimal128SchemaBuilder<
     }
 
     /**
-     * Decimal.js validates `places` and `rounding` when a value is set, not here.
+     * Decimal.js validates `places` and `rounding` when the setter receives a non-nullish value.
      */
     toFixedOnSet(
         this: This<Props, Used, 'toFixedOnSet'>,
