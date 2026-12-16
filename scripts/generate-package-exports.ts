@@ -168,6 +168,8 @@ async function verifyExports(
             const output = execFileSync(
                 process.execPath,
                 [
+                    // Otherwise Node resolves from the probe's real path (e.g. macOS /var -> /private/var), outside packageDirectory.
+                    '--preserve-symlinks-main',
                     ...conditions.map((condition) => `--conditions=${condition}`),
                     probePath,
                 ],
