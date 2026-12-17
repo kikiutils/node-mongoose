@@ -16,13 +16,11 @@ Typed Mongoose schema builders and a `buildMongooseModel` that applies paginatio
 pnpm add @kikiutils/mongoose mongoose
 ```
 
-`mongoose` is a peer dependency (`^9.13.5`).
+## Usage
 
-## Configuration
+Models built without an explicit `connection` share a default connection, created from the `MONGODB_URI` environment variable when the first such model is built. Set its options before that:
 
-Models built without an explicit `connection` share a default connection, created on first use from the `MONGODB_URI` environment variable. Its options must be set before that:
-
-```typescript
+```ts
 import { setCustomMongooseOptions } from '@kikiutils/mongoose/options';
 
 setCustomMongooseOptions('defaultConnectionOptions', { maxPoolSize: 10 });
