@@ -121,7 +121,7 @@ export interface PaginateResult<T> {
     // eslint-disable-next-line ts/no-explicit-any -- Holds the pagination fields under a custom label; it must fit the index signature, which an object type does not.
     meta?: any;
     nextPage?: null | number;
-    offset: number;
+    offset?: number;
     page?: number;
     pagingCounter: number;
     prevPage?: null | number;
