@@ -1,5 +1,48 @@
 # Changelog
 
+## v11.1.0
+
+[compare changes](https://github.com/kikiutils/node-mongoose/compare/v11.0.0...v11.1.0)
+
+### 🚀 Enhancements
+
+- **assertions:** Add an updatePipeline option to updateIfUnmodified ([297f7de](https://github.com/kikiutils/node-mongoose/commit/297f7de))
+
+### 🩹 Fixes
+
+- **generate-package-exports:** Verify exports when TMPDIR is a symlink ([b796967](https://github.com/kikiutils/node-mongoose/commit/b796967))
+- **upgrade-dependencies:** Match the -c flag with " $* " ([99deb48](https://github.com/kikiutils/node-mongoose/commit/99deb48))
+- **types:** Make PaginateResult.offset optional as page-based pagination omits it ([86a8573](https://github.com/kikiutils/node-mongoose/commit/86a8573))
+
+### 💅 Refactors
+
+- Drop an always-true transform check and a wrong cursor hook comment ([0d55dda](https://github.com/kikiutils/node-mongoose/commit/0d55dda))
+
+### 📦 Build
+
+- Move mongoose to peerDependencies ([2e71a40](https://github.com/kikiutils/node-mongoose/commit/2e71a40))
+
+### 🏡 Chore
+
+- Remove eslint `--concurrency=auto` args ([ca971d9](https://github.com/kikiutils/node-mongoose/commit/ca971d9))
+- Update vscode settings ([aec3565](https://github.com/kikiutils/node-mongoose/commit/aec3565))
+- Update editorconfig ([0e1168c](https://github.com/kikiutils/node-mongoose/commit/0e1168c))
+- Update fam script ([205d65b](https://github.com/kikiutils/node-mongoose/commit/205d65b))
+- **scripts:** Unify the shell script header ([8d787db](https://github.com/kikiutils/node-mongoose/commit/8d787db))
+- **pnpm:** Disable workspace skills ([338b8c9](https://github.com/kikiutils/node-mongoose/commit/338b8c9))
+- Upgrade deps ([6ae23d3](https://github.com/kikiutils/node-mongoose/commit/6ae23d3))
+- Lint code ([f5df993](https://github.com/kikiutils/node-mongoose/commit/f5df993))
+- Upgrade deps ([11d848b](https://github.com/kikiutils/node-mongoose/commit/11d848b))
+- Upgrade deps ([755f6ab](https://github.com/kikiutils/node-mongoose/commit/755f6ab))
+
+### ✅ Tests
+
+- Strengthen plugin, builder and type coverage ([d8f3bef](https://github.com/kikiutils/node-mongoose/commit/d8f3bef))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v11.0.0
 
 [compare changes](https://github.com/kikiutils/node-mongoose/compare/v10.1.0...v11.0.0)
