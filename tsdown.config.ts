@@ -10,7 +10,7 @@ export default defineConfig({
     clean: true,
     deps: { onlyBundle: [] },
     dts: true,
-    entry: ['./src/index.ts'],
+    entry: ['./src/**/*.ts'],
     exports: {
         customExports: generatePackageExports,
         exclude: [/(?:^|\/)_?internals?(?:\/|$)/],
