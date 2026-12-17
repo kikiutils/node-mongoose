@@ -1,5 +1,21 @@
 # Changelog
 
+## v11.1.2
+
+[compare changes](https://github.com/kikiutils/node-mongoose/compare/v11.1.1...v11.1.2)
+
+### 🩹 Fixes
+
+- **types:** Keep explicit undefined on converted ObjectId and date fields ([78c4130](https://github.com/kikiutils/node-mongoose/commit/78c4130))
+
+### 🏡 Chore
+
+- Upgrade deps ([4c61c89](https://github.com/kikiutils/node-mongoose/commit/4c61c89))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v11.1.1
 
 [compare changes](https://github.com/kikiutils/node-mongoose/compare/v11.1.0...v11.1.1)
