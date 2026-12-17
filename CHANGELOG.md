@@ -1,5 +1,28 @@
 # Changelog
 
+## v11.1.1
+
+[compare changes](https://github.com/kikiutils/node-mongoose/compare/v11.1.0...v11.1.1)
+
+### 📖 Documentation
+
+- **readme:** Trim to install and a minimal usage example ([fbf756c](https://github.com/kikiutils/node-mongoose/commit/fbf756c))
+
+### 📦 Build
+
+- **tsdown:** Use a glob entry so every src file becomes a subpath export ([49bedc5](https://github.com/kikiutils/node-mongoose/commit/49bedc5))
+
+### 🏡 Chore
+
+- **package:** Prefill author ([3cf91e7](https://github.com/kikiutils/node-mongoose/commit/3cf91e7))
+- Upgrade deps ([660a3a9](https://github.com/kikiutils/node-mongoose/commit/660a3a9))
+- **tsconfig:** Drop the paths block tsconfig.build.json already inherits from tsconfig.base.json ([0c0ae8e](https://github.com/kikiutils/node-mongoose/commit/0c0ae8e))
+- Upgrade deps ([a992db6](https://github.com/kikiutils/node-mongoose/commit/a992db6))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v11.1.0
 
 [compare changes](https://github.com/kikiutils/node-mongoose/compare/v11.0.0...v11.1.0)
