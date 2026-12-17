@@ -1,9 +1,6 @@
 {
   "extends": "./tsconfig.src.json",
   "compilerOptions": {
-    "paths": {
-      "mongoose-paginate-v2": ["./src/types/paginate"]
-    },
     "declaration": true,
     "declarationDir": "./dist",
     "declarationMap": true,
