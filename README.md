@@ -13,8 +13,10 @@ Typed Mongoose schema builders and a `buildMongooseModel` that applies paginatio
 ## Installation
 
 ```bash
-pnpm add @kikiutils/mongoose
+pnpm add @kikiutils/mongoose mongoose
 ```
+
+`mongoose` is a peer dependency (`^9.13.5`).
 
 ## Configuration
 

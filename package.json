@@ -64,11 +64,13 @@
     "test:watch": "vitest watch --coverage",
     "typecheck": "tsc -b --noEmit"
   },
+  "peerDependencies": {
+    "mongoose": "^9.13.5"
+  },
   "peerDependenciesMeta": {},
   "dependencies": {
     "decimal.js": "^10.6.0",
     "es-toolkit": "^1.54.0",
-    "mongoose": "^9.13.5",
     "mongoose-paginate-v2": "^1.9.5",
     "ts-extras": "^3.0.0",
     "type-fest": "^6.0.3"
@@ -81,10 +83,12 @@
     "@kikiutils/tsconfigs": "^8.1.0",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
+    "bson": "^7.3.4",
     "changelogen": "^0.6.2",
     "date-fns": "^4.4.0",
     "eslint": "^10.17.0",
     "knip": "^6.56.0",
+    "mongoose": "^9.13.6",
     "mongoose-lean-getters": "^2.3.1",
     "publint": "^0.3.25",
     "tsdown": "^0.23.10",
