@@ -106,19 +106,19 @@ export function mongooseNormalizePlugin(schema: Schema) {
     const toJsonTransform = toJson?.transform;
     // Discriminator schemas may inherit the base transform, which already uses each document's own schema.
     if (typeof toJsonTransform !== 'function' || !normalizeTransforms.has(toJsonTransform)) {
+        const transform: NonNullable<typeof toJson>['transform'] = (doc, ret, options) => {
+            normalize(doc, ret);
+            if (typeof toJsonTransform !== 'function') return ret;
+            const transformed: unknown = toJsonTransform(doc, ret, options);
+            return transformed === undefined ? ret : transformed;
+        };
+
+        normalizeTransforms.add(transform);
         // Schema#set would overwrite shared inline child schemas' options with a copy missing the transform.
         schema.options.toJSON = {
             ...toJson,
-            transform(doc, ret, options) {
-                normalize(doc, ret);
-                if (typeof toJsonTransform !== 'function') return ret;
-                const transformed: unknown = toJsonTransform(doc, ret, options);
-                return transformed === undefined ? ret : transformed;
-            },
+            transform,
         };
-
-        const transform = schema.options.toJSON.transform;
-        if (typeof transform === 'function') normalizeTransforms.add(transform);
     }
 
     const childSchemas = new Set<Schema>(schema.childSchemas.map(({ schema: child }) => child));

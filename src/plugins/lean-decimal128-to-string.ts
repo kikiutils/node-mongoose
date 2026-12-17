@@ -140,7 +140,6 @@ export function mongooseLeanDecimal128ToStringPlugin(
         return result;
     }
 
-    // `Query#transform` also applies to cursors, which do not run post('find') hooks.
     schema.pre(
         'find',
         function (this: Query<unknown, unknown>) {
