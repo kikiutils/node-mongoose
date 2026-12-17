@@ -88,6 +88,20 @@ describe('document _id types', () => {
         expectTypeOf<Doc>().not.toHaveProperty('id');
     });
 
+    it('should keep an explicit undefined on converted optional fields', () => {
+        type Doc = DataToBaseMongooseDocType<
+            { id: string; owner?: string; ownerOrUndefined?: string | undefined; sentAt?: string | undefined },
+            'owner' | 'ownerOrUndefined',
+            'sentAt'
+        >;
+
+        expectTypeOf<Pick<Doc, 'owner' | 'ownerOrUndefined' | 'sentAt'>>().toEqualTypeOf<{
+            owner?: Types.ObjectId;
+            ownerOrUndefined?: Types.ObjectId | undefined;
+            sentAt?: Date | undefined;
+        }>();
+    });
+
     it('should infer timestamp fields from the data type by default', () => {
         type WithoutTimestamps = DataToBaseMongooseDocType<{ name: string }>;
         type CreatedOnly = DataToBaseMongooseDocType<{ createdAt: string; name: string }>;
