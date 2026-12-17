@@ -62,6 +62,9 @@ export interface MongooseAssertionsModelStatics<RawDocType> {
 export interface UpdateIfUnmodifiedOptions {
     /** Defaults to the document session. Explicit `null` also opts out of the ambient transaction. */
     session?: ClientSession | null;
+
+    /** Required by Mongoose to accept an aggregation-pipeline (array) update. */
+    updatePipeline?: boolean;
 }
 
 interface UpdateIfUnmodifiedThis {
@@ -148,8 +151,11 @@ async function updateIfUnmodified(
             [getUpdatedAtPath(model.schema)]: updatedAt,
         },
         update,
-        // Mongoose supplies an ambient session only when the key is absent, and accepts null despite its driver types.
-        session === undefined ? undefined : { session: session as ClientSession },
+        {
+            // Mongoose supplies an ambient session only when the key is absent, and accepts null despite its driver types.
+            ...session === undefined ? {} : { session: session as ClientSession },
+            ...options?.updatePipeline === undefined ? {} : { updatePipeline: options.updatePipeline },
+        },
     );
 
     if (!result.acknowledged) throw new Error('Update was not acknowledged');

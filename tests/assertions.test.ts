@@ -247,6 +247,26 @@ describe('mongooseAssertionsPlugin', () => {
             .toBeInstanceOf(MongooseUpdateConflictError);
     });
 
+    it('should accept a pipeline update only with updatePipeline', async ({ expect }) => {
+        const TestModel = createModel(true);
+        const document = new TestModel({ name: 'a' });
+        const updatedAt = new EnhancedDate('2026-01-01T00:00:00.000Z');
+        const pipeline = [{ $set: { name: 'b' } }];
+        const updateOne = vi.spyOn(TestModel.collection, 'updateOne').mockResolvedValue(updateResult());
+
+        await expect(document.updateIfUnmodified(updatedAt, pipeline)).rejects.toThrow('updatePipeline');
+        await expect(document.assertUpdateIfUnmodified(updatedAt, pipeline)).rejects.toThrow('updatePipeline');
+        expect(updateOne).not.toHaveBeenCalled();
+
+        await expect(document.updateIfUnmodified(updatedAt, pipeline, { updatePipeline: true })).resolves.toBe(true);
+        await document.assertUpdateIfUnmodified(updatedAt, pipeline, { updatePipeline: true });
+        expect(updateOne).toHaveBeenCalledTimes(2);
+        // Mongoose appends the `updatedAt` stage to the pipeline.
+        const stages = updateOne.mock.calls[0]?.[1] as unknown[];
+        expect(stages).toHaveLength(2);
+        expect(stages[0]).toEqual(pipeline[0]);
+    });
+
     it('should accept a timestamp match when a same-millisecond write changes nothing', async ({ expect }) => {
         const updatedAt = new EnhancedDate('2026-01-01T00:00:00.000Z');
         const TestModel = createModel({ currentTime: () => updatedAt });
