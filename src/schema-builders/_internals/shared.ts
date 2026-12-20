@@ -155,6 +155,13 @@ export abstract class SchemaBuilder<
         } as Simplify<Props & { required: true }>;
     }
 
+    select<T extends boolean>(
+        this: OptionGuard<Used, 'select'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
+        value: T,
+    ): NextSchemaBuilder<Kind, Props, Used, 'select', { select: T }> {
+        return this.with('select', { select: value });
+    }
+
     unique(
         this: OptionGuard<Used, 'unique'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
     ): NextSchemaBuilder<Kind, Props, Used, 'unique', { unique: true }> {
