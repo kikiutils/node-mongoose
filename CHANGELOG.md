@@ -1,5 +1,21 @@
 # Changelog
 
+## v11.2.0
+
+[compare changes](https://github.com/kikiutils/node-mongoose/compare/v11.1.2...v11.2.0)
+
+### 🚀 Enhancements
+
+- **schema-builders:** Add `select` to set whether a path is selected by default ([7df252e](https://github.com/kikiutils/node-mongoose/commit/7df252e))
+
+### 🏡 Chore
+
+- Upgrade deps ([50f3fa6](https://github.com/kikiutils/node-mongoose/commit/50f3fa6))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v11.1.2
 
 [compare changes](https://github.com/kikiutils/node-mongoose/compare/v11.1.1...v11.1.2)
