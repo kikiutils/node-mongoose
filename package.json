@@ -72,7 +72,7 @@
     "decimal.js": "^10.6.0",
     "es-toolkit": "^1.54.0",
     "mongoose-paginate-v2": "^1.9.5",
-    "ts-extras": "^3.0.0",
+    "ts-extras": "^3.0.2",
     "type-fest": "^6.0.3"
   },
   "devDependencies": {
@@ -87,11 +87,11 @@
     "changelogen": "^0.6.2",
     "date-fns": "^4.4.0",
     "eslint": "^10.17.0",
-    "knip": "^6.56.2",
+    "knip": "^6.57.0",
     "mongoose": "^9.13.6",
     "mongoose-lean-getters": "^2.3.1",
     "publint": "^0.3.25",
-    "tsdown": "^0.23.10",
+    "tsdown": "^0.23.11",
     "typescript": "^6.0.3",
     "unplugin-unused": "^0.6.0",
     "vitest": "^5.1.2"
