@@ -39,6 +39,8 @@ const conflictingOptions = {
     ],
     maxlength: ['length'],
     minlength: ['length'],
+    set: ['toFixedOnSet'],
+    toFixedOnSet: ['set'],
     unique: ['index'],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
@@ -60,6 +62,9 @@ export type OptionGuard<Used extends string, Option extends string> = Option ext
 
 export type SchemaBuilderKind = keyof SchemaBuilderMap<unknown, never>;
 
+// Definitions keep this type because Mongoose mistypes the third argument and would reject setters that annotate it.
+// eslint-disable-next-line ts/no-explicit-any -- Setters receive uncast input and a varying `this`.
+export type Setter = (this: any, value: any, priorValue: any, schemaType: any) => unknown;
 export type UseOption<Used extends string, Option extends string> =
   | Option
   | (Option extends keyof ConflictingOptions ? ConflictingOptions[Option][number] : never)
@@ -160,6 +165,19 @@ export abstract class SchemaBuilder<
         value: T,
     ): NextSchemaBuilder<Kind, Props, Used, 'select', { select: T }> {
         return this.with('select', { select: value });
+    }
+
+    /**
+     * The setter receives uncast input, including `null`. It also runs on defaults, updates and most query filters, but
+     * not on upsert defaults, `mixed` filters, range filters of most types or scalar filters on array paths.
+     * `this` may be a document, a query, the schema type or `undefined`; array filters pass the schema type as `priorValue`.
+     * Mongoose runs setters in reverse call order: `.trim().set(fn)` passes untrimmed input to `fn`.
+     */
+    set(
+        this: OptionGuard<Used, 'set'> & SchemaBuilder<Kind, Props, Used, Value, CastValue>,
+        setter: Setter,
+    ): NextSchemaBuilder<Kind, Props, Used, 'set', { set: Setter }> {
+        return this.with('set', { set: setter });
     }
 
     unique(

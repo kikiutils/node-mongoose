@@ -19,6 +19,7 @@ export type { RefSchemaBuilder } from './_internals/ref';
 // Partially configured builders reference these in their types, so exported ones need them to be nameable.
 export type {
     SchemaBuilder,
+    Setter,
     UseOption,
     Validator,
 } from './_internals/shared';
