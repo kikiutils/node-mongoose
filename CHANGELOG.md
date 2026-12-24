@@ -1,5 +1,22 @@
 # Changelog
 
+## v11.3.0
+
+[compare changes](https://github.com/kikiutils/node-mongoose/compare/v11.2.0...v11.3.0)
+
+### 🚀 Enhancements
+
+- **schema-builders:** Add `set` to configure a custom setter ([bea78cd](https://github.com/kikiutils/node-mongoose/commit/bea78cd))
+
+### 🏡 Chore
+
+- Upgrade deps ([5522562](https://github.com/kikiutils/node-mongoose/commit/5522562))
+- Upgrade deps ([5684f18](https://github.com/kikiutils/node-mongoose/commit/5684f18))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v11.2.0
 
 [compare changes](https://github.com/kikiutils/node-mongoose/compare/v11.1.2...v11.2.0)
